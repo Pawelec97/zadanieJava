@@ -27,8 +27,8 @@ reguł. Każda porcja kończy się działającą wersją i **propozycją commita
 
 ## Phase 1: Setup
 
-- [ ] T001 Dodać Maven Wrapper (Maven 3.9.x) w `backend/` (`backend/mvnw`, `backend/mvnw.cmd`, `backend/.mvn/wrapper/maven-wrapper.properties`); `mvnw` z bitem wykonywalnym w gicie; sprawdzić `./mvnw -v` w WSL
-- [ ] T002 Konfiguracja testów: `…/test/TestcontainersConfiguration.java` (`@TestConfiguration`, `PostgreSQLContainer("postgres:16")` z `@ServiceConnection`) i smoke test `…/test/CatalogApplicationTests.java` (kontekst startuje na Testcontainers); sprawdzić `./mvnw test` w WSL
+- [X] T001 Dodać Maven Wrapper (Maven 3.9.x) w `backend/` (`backend/mvnw`, `backend/mvnw.cmd`, `backend/.mvn/wrapper/maven-wrapper.properties`); `mvnw` z bitem wykonywalnym w gicie; sprawdzić `./mvnw -v` w WSL
+- [X] T002 Konfiguracja testów: `…/test/TestcontainersConfiguration.java` (`@TestConfiguration`, `PostgreSQLContainer("postgres:16")` z `@ServiceConnection`) i smoke test `…/test/CatalogApplicationTests.java` (kontekst startuje na Testcontainers); sprawdzić `./mvnw test` w WSL
 
 **Commit**: `chore(backend): add maven wrapper and testcontainers setup`
 

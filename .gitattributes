@@ -1,4 +1,5 @@
 # Repo budowane w kontenerach Linux — LF niezależnie od core.autocrlf na Windows.
 * text=auto eol=lf
+*.cmd text eol=crlf
 *.pdf binary
 *.zip binary
