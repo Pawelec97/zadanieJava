@@ -109,8 +109,8 @@ w kolejności priorytetów; `ProductFormPage` rośnie historia po historii (sekw
 ## Phase 8: Polish
 
 - [X] T021 W `ProductFormPage.tsx`: ostrzeżenie o niezapisanych zmianach — `useBlocker` (nawigacja w aplikacji) + `beforeunload` (zamknięcie karty) (FR-010, research R9); nieistniejący produkt → komunikat i powrót do listy
-- [ ] T022 [P] `docs/context/readme-notes.md`: uproszczenia 003 — konflikt bez scalania i podglądu różnic, nieużywane wartości słownika zostają, brak historii zmian i usuwania, kto zmienił produkt (brak logowania)
-- [ ] T023 Walidacja quickstart.md §1–§7 na pełnych danych (czasy SC-001–004) + wpis do `readme-notes.md`
+- [X] T022 [P] `docs/context/readme-notes.md`: uproszczenia 003 — konflikt bez scalania i podglądu różnic, nieużywane wartości słownika zostają, brak historii zmian i usuwania, kto zmienił produkt (brak logowania)
+- [X] T023 Walidacja quickstart.md §1–§7 na pełnych danych (czasy SC-001–004) + wpis do `readme-notes.md`
 
 **Commit**: `feat(form): unsaved changes guard` + `docs: readme notes after 003`
 

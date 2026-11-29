@@ -91,6 +91,31 @@ Skrypt: `docs/context/explain/002-list.sql`, pełny wynik: `docs/context/explain
 - **Statystyki planera** niedoszacowują popularnych wartości słownika (rozkład Zipfa) — przy większym
   wolumenie `SET STATISTICS` na `product_attribute_value.dict_value_id`.
 
+## Formularz produktu (spec 003) — pomiar i weryfikacja 2026-11-29
+- Czasy przez nginx na pełnych danych (produkt z 23 atrybutami): odczyt produktu ~5 ms, definicje pól
+  kategorii ~7 ms, zapis z walidacją ~44 ms, podpowiedzi słownika (25 000) ~15 ms (SC-001–004: ≤ 1 s / 300 ms).
+- Sprawdzone w przeglądarce: edycja z listy i powrót z filtrami; kompletność na żywo (false liczone jako
+  uzupełnione); ACTIVE bez kompletu blokowany na froncie bez wysyłki; nowy produkt → adres edycji;
+  duplikat EAN z serwera przy polu; konflikt w dwóch kartach (dane zostają, „Wczytaj aktualną wersję”);
+  zmiana kategorii z listą usuwanych wartości i powrót bez zmian; „Dodaj” wartość słownika i wariant
+  istniejącej; ostrzeżenie o niezapisanych zmianach; nieistniejący produkt.
+- Testy: `ProductApiIT` (13, w tym prawdziwy wyścig dwóch `PUT` → jeden 200, jeden 409), Vitest reguł formularza.
+
+## Uproszczenia i co dalej (spec 003)
+- **Konflikt bez podglądu różnic i scalania** — użytkownik kopiuje swoje zmiany i wczytuje aktualną wersję.
+  Dalej: podgląd „Twoje / aktualne” per pole albo automatyczne scalanie zmian w różnych polach.
+- **Brak informacji „kto zmienił”** — brak logowania (zadanie); z logowaniem: `modified_by` w produkcie.
+- **Nieużywane wartości słownika zostają** (dodane z porzuconego formularza) — sprzątanie zadaniem
+  okresowym (wartości bez odwołań starsze niż N dni) albo moderacja słownika.
+- **Brak historii zmian i usuwania produktów** — poza zakresem; historia jako tabela audytu zasilana
+  w tej samej transakcji co zapis (albo zdarzenia + outbox, gdy potrzebne innym systemom).
+- **Id z przerwami** — Hibernate rezerwuje pulę 50 id na start backendu (`allocationSize`), więc po
+  restarcie id „przeskakują” (np. 200001 → 200051). To cecha optymalizacji, nie błąd.
+- **„Zmienione” liczone z treści formularza**, nie z flagi React Hook Form — pola kategorii, do której
+  użytkownik tylko zajrzał, nie są zmianą (powrót do poprzedniej kategorii = brak zmian).
+- **Front dubluje walidację formatu i wymagalności** (zod), reguły wymagające bazy — tylko backend;
+  przy rozjechaniu reguł rozstrzyga backend, a jego błędy trafiają do pól.
+
 ## Praca z AI
 - Praca metodą SDD z GitHub Spec Kit 1.4.6. Katalogi `.specify/` (skrypty, szablony, konfiguracja)
   i `.claude/skills/` wygenerował `specify init`; nie są kodem autora i nie podlegają ocenie.
