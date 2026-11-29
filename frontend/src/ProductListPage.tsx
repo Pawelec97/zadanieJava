@@ -1,27 +1,56 @@
 import { Alert, Badge, Container, Group, Loader, Pagination, Select, Table, Text, Title } from '@mantine/core'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useEffect, useMemo } from 'react'
+import { useLocation, useSearchParams } from 'react-router'
 import { fetchJson, isBackendStarting, type ProductListResult } from './api'
-
-const PAGE_SIZES = ['25', '50', '100']
+import { type ListState, PAGE_SIZES, parseListParams, toSearchParams, updateList } from './listParams'
 
 const dateFormat = new Intl.DateTimeFormat('pl-PL', { dateStyle: 'short', timeStyle: 'short' })
 const numberFormat = new Intl.NumberFormat('pl-PL')
 
 function ProductListPage() {
-  // Stan lokalny tylko na etap US1 — w US6 cały stan przechodzi do adresu strony.
-  const [page, setPage] = useState(1)
-  const [size, setSize] = useState(50)
+  // Jedyne źródło stanu listy: adres strony (FR-013). Odświeżenie i wysłany link dają ten sam widok.
+  const [searchParams, setSearchParams] = useSearchParams()
+  const location = useLocation()
+  const { state, warnings } = useMemo(() => parseListParams(searchParams), [searchParams])
+  // Informacja o pominiętych parametrach jedzie w stanie nawigacji razem z wyczyszczonym linkiem.
+  const shownWarnings = useMemo<string[]>(
+    () => (location.state as { warnings?: string[] } | null)?.warnings ?? [],
+    [location.state],
+  )
 
+  // Nieprawidłowe parametry: wyczyść link (replace — bez nowego wpisu w historii) i pokaż informację.
+  useEffect(() => {
+    if (warnings.length > 0) {
+      setSearchParams(toSearchParams(state), { replace: true, state: { warnings } })
+    }
+  }, [warnings, state, setSearchParams])
+
+  /** Zmiana stanu listy; `replace` dla zmian „w trakcie” (np. wpisywanie frazy — FR-015). */
+  const navigate = (patch: Partial<ListState>, replace = false) =>
+    setSearchParams(toSearchParams(updateList(state, patch)), { replace })
+
+  const apiQuery = toSearchParams(state).toString()
   const query = useQuery({
-    queryKey: ['products', page, size],
-    queryFn: ({ signal }) =>
-      fetchJson<ProductListResult>(`/api/products?page=${page}&size=${size}`, signal),
+    queryKey: ['products', apiQuery],
+    queryFn: ({ signal }) => fetchJson<ProductListResult>(`/api/products?${apiQuery}`, signal),
     placeholderData: keepPreviousData, // przy zmianie strony tabela nie „mruga”
+    enabled: warnings.length === 0,
   })
 
   const result = query.data
   const pages = result ? Math.max(1, Math.ceil(result.total / result.size)) : 1
+
+  // Strona poza zakresem (np. z linku sprzed zmian danych) → ostatnia istniejąca strona.
+  useEffect(() => {
+    if (result && !query.isPlaceholderData && result.items.length === 0 && result.total > 0 && state.page > pages) {
+      setSearchParams(toSearchParams({ ...state, page: pages }), {
+        replace: true,
+        state: { warnings: [...shownWarnings, `Strona ${state.page} nie istnieje — pokazano ostatnią (${pages}).`] },
+      })
+    }
+  }, [result, query.isPlaceholderData, state, pages, setSearchParams, shownWarnings])
+
   const backendStarting = query.isPending && query.failureCount > 0 && isBackendStarting(query.failureReason)
 
   return (
@@ -31,6 +60,18 @@ function ProductListPage() {
         {result && <Text c="dimmed">{numberFormat.format(result.total)} produktów</Text>}
       </Group>
 
+      {shownWarnings.length > 0 && (
+        <Alert
+          color="yellow"
+          mb="md"
+          withCloseButton
+          onClose={() => setSearchParams(searchParams, { replace: true, state: null })}
+        >
+          {shownWarnings.map((w) => (
+            <div key={w}>{w}</div>
+          ))}
+        </Alert>
+      )}
       {backendStarting && <Alert color="blue" mb="md">Trwa ładowanie danych…</Alert>}
       {query.isError && !backendStarting && (
         <Alert color="red" mb="md">Nie udało się pobrać listy produktów.</Alert>
@@ -70,22 +111,19 @@ function ProductListPage() {
             </Table.Tbody>
           </Table>
 
-          {result.items.length === 0 && (
+          {result.total === 0 && (
             <Text ta="center" c="dimmed" py="xl">
               Brak produktów spełniających filtry.
             </Text>
           )}
 
           <Group justify="space-between" mt="md">
-            <Pagination total={pages} value={page} onChange={setPage} withEdges />
+            <Pagination total={pages} value={Math.min(state.page, pages)} onChange={(page) => navigate({ page })} withEdges />
             <Select
               w={110}
-              data={PAGE_SIZES}
-              value={String(size)}
-              onChange={(value) => {
-                setSize(Number(value ?? 50))
-                setPage(1)
-              }}
+              data={PAGE_SIZES.map(String)}
+              value={String(state.size)}
+              onChange={(value) => navigate({ size: Number(value) })}
               allowDeselect={false}
               aria-label="Rozmiar strony"
             />

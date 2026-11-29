@@ -62,9 +62,9 @@ testy `backend/src/test/java/com/pawelec97/catalog/` jako `…/test/`.
 **Goal**: cały stan w adresie; odświeżenie i link odtwarzają widok; łagodny fallback.
 **Independent Test**: quickstart.md §3; Vitest `listParams.test.ts`.
 
-- [ ] T010 [US6] `frontend/src/listParams.ts`: `parseListParams(URLSearchParams, context)` → kryteria z pominięciem nieprawidłowych wartości (nieznany `sort`/`dir`/`size`, `page` < 1, nieliczbowe id) i lista ostrzeżeń; `toSearchParams(kryteria)` bez wartości domyślnych (krótkie linki); zmiana filtra/sortowania zeruje stronę (FR-016)
-- [ ] T011 [US6] Test `frontend/src/listParams.test.ts`: round-trip wszystkich parametrów z contracts/api.md, fallback dla błędnych wartości, wartości domyślne nie trafiają do linku, reset strony przy zmianie filtra
-- [ ] T012 [US6] W `frontend/src/ProductListPage.tsx`: stan wyłącznie z `useSearchParams`; strona poza zakresem → `replace` na ostatnią stronę; ostrzeżenia z `parseListParams` jako `Alert` do zamknięcia
+- [X] T010 [US6] `frontend/src/listParams.ts`: `parseListParams(URLSearchParams, context)` → kryteria z pominięciem nieprawidłowych wartości (nieznany `sort`/`dir`/`size`, `page` < 1, nieliczbowe id) i lista ostrzeżeń; `toSearchParams(kryteria)` bez wartości domyślnych (krótkie linki); zmiana filtra/sortowania zeruje stronę (FR-016)
+- [X] T011 [US6] Test `frontend/src/listParams.test.ts`: round-trip wszystkich parametrów z contracts/api.md, fallback dla błędnych wartości, wartości domyślne nie trafiają do linku, reset strony przy zmianie filtra
+- [X] T012 [US6] W `frontend/src/ProductListPage.tsx`: stan wyłącznie z `useSearchParams`; strona poza zakresem → `replace` na ostatnią stronę; ostrzeżenia z `parseListParams` jako `Alert` do zamknięcia
 
 **Commit**: `feat(list): list state in url with lenient fallback`
 
