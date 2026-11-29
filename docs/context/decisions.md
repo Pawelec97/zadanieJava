@@ -5,6 +5,7 @@
 | --- | --- | --- |
 | Backend | Spring Boot 3, Java 21, Flyway | Kotlin, Quarkus |
 | Zapisy | JPA z `@Version` | czysty JDBC |
+| Wersja w zapisie z formularza | **✅ pole `version` w treści `PUT`**, konflikt → `409` ProblemDetail | `ETag`/`If-Match` (412) |
 | Zapytanie listy | **✅ NamedParameterJdbcTemplate** (dynamiczny SQL 1:1 z EXPLAIN) | jOOQ (codegen — za drogo dla 1 zapytania), JPA Specifications |
 | Wartości atrybutów | EAV z typowanymi kolumnami | JSONB + GIN (traci FK do słownika) |
 | Drzewo kategorii | materialized path (`ltree` albo `path LIKE 'x/%'`) | closure table, rekurencyjne CTE |

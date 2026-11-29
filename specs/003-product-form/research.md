@@ -2,8 +2,8 @@
 
 Źródła: `docs/context/decisions.md` (✅, w tym decyzje 4 i 5), `docs/context/pitfalls.md` (A.1–A.2, A.6, B),
 konstytucja v1.1.0, `spec.md` (z Clarifications), kod z 001–002 (`ProductService`, `ProductValidator`,
-`DictionaryService`, `EffectiveAttributesQuery`, `ApiExceptionHandler`). Pozycje **DO DECYZJI PAWŁA**
-wymagają akceptacji przed `/speckit-tasks`.
+`DictionaryService`, `EffectiveAttributesQuery`, `ApiExceptionHandler`). Decyzja spoza decisions.md (D1)
+przyjęta 2026-11-29.
 
 ---
 
@@ -17,7 +17,7 @@ wymagają akceptacji przed `/speckit-tasks`.
 ## R2. Wersja i konflikt (FR-014/015, Clarifications Q1)
 
 - Wersja odczytana przy otwarciu formularza jedzie w żądaniu zapisu (pitfalls B; nie data — µs vs ms).
-- **DO DECYZJI PAWŁA — gdzie wersja w żądaniu**:
+- **✅ Przyjęte przez Pawła — gdzie wersja w żądaniu: pole `version`**:
   - **Rekomendacja: pole `version` w treści `PUT`** — widoczne w kontrakcie, w logach i w teście jednym
     rzutem oka; `ProductCommand` już je ma.
   - Alternatywa: nagłówki HTTP `ETag` / `If-Match` — „podręcznikowy” REST (412 Precondition Failed),

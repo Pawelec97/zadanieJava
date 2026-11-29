@@ -14,11 +14,13 @@ kategorii (wysyłane tylko atrybuty bieżącej kategorii), obsługa konfliktu be
 o niezapisanych zmianach. Bez zmian schematu bazy.
 Szczegóły: [research.md](research.md), [data-model.md](data-model.md), [contracts/api.md](contracts/api.md).
 
-## ⚠️ DO DECYZJI PAWŁA (przed `/speckit-tasks`)
+## Decyzje Pawła spoza decisions.md
 
-| # | Kwestia | Rekomendacja | Gdzie |
+| # | Kwestia | Wybór | Gdzie |
 |---|---|---|---|
-| D1 | Wersja w żądaniu zapisu | pole `version` w treści `PUT` (nie `ETag`/`If-Match`) | research R2 |
+| D1 | Wersja w żądaniu zapisu | **✅ pole `version` w treści `PUT`** (nie `ETag`/`If-Match`) | research R2 |
+
+Przyjęte 2026-11-29 (wpisane też do `docs/context/decisions.md`).
 
 ## Technical Context
 
