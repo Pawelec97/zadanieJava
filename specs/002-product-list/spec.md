@@ -14,6 +14,21 @@ liczbą wyników; filtry łączone (AND). Stan widoku w linku — przetrwa odśw
 łagodny fallback dla złych parametrów. Stabilna kolejność. Sprawne działanie na pełnym wolumenie,
 dla szerokich i rzadkich filtrów. Poza zakresem: zaznaczanie i zmiana masowa, edycja, eksport."
 
+## Clarifications
+
+### Session 2026-11-29
+
+- Q: Jak ma działać wyszukiwanie po nazwie? → A: Fragment w dowolnym miejscu nazwy (także w środku
+  słowa), bez względu na wielkość liter, minimum 3 znaki.
+- Q: Czy wyszukiwanie po EAN-ie działa też na części kodu? → A: Pełne 13 cyfr — dopasowanie dokładne;
+  7–12 cyfr — prefiks EAN-u; krótsze ciągi cyfr — jak fragment nazwy.
+- Q: Ile filtrów po wartości słownikowej naraz? → A: Jedna para (atrybut, wartość); wiele par —
+  dalszy krok w README.
+- Q: Czy łączna liczba wyników ma być zawsze dokładna? → A: Tak, zawsze dokładna; koszt mierzony na
+  pełnych danych, wariant przybliżony opisany w README.
+- Q: Jak sortować po nazwie? → A: Domyślnym porządkiem bazy; dokładny porządek polskiego alfabetu
+  (kolacja ICU `pl`) jako dalszy krok w README.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Przeglądanie katalogu stronami (Priority: P1)
@@ -50,10 +65,13 @@ Pracownik wpisuje fragment nazwy („harry”) albo kod EAN i dostaje pasujące 
 **Acceptance Scenarios**:
 
 1. **Given** produkty „Harry i kamień” i „Kamień milowy”, **When** użytkownik szuka „kamień”,
-   **Then** widzi oba; **When** szuka „HARRY”, **Then** widzi tylko pierwszy.
+   **Then** widzi oba; **When** szuka „HARRY”, **Then** widzi tylko pierwszy; **When** szuka „amie”
+   (fragment w środku słowa), **Then** widzi oba.
 2. **Given** produkt z EAN 5901234123457, **When** użytkownik wpisuje ten kod, **Then** widzi
    dokładnie ten produkt.
-3. **Given** fraza krótsza niż minimalna długość, **When** użytkownik ją wpisuje, **Then** widzi
+3. **Given** produkty z EAN-ami zaczynającymi się od 5901234, **When** użytkownik wpisuje „5901234”,
+   **Then** widzi wszystkie produkty z tym prefiksem i tylko je.
+4. **Given** fraza krótsza niż minimalna długość, **When** użytkownik ją wpisuje, **Then** widzi
    podpowiedź o minimalnej długości frazy zamiast nieczytelnych lub wolnych wyników.
 
 ---
@@ -150,7 +168,8 @@ widok (filtry, sortowanie, strona, wyniki).
   tabelę bez wyjaśnienia.
 - Zmiana filtra lub sortowania przy stronie > 1: wracamy na stronę 1.
 - Fraza wyszukiwania z samych spacji: traktowana jak brak frazy.
-- Fraza będąca samymi cyframi, ale nie pełnym EAN-em: wyszukiwana jak fragment nazwy.
+- Fraza z samych cyfr: 13 → EAN dokładnie, 7–12 → prefiks EAN-u, 3–6 → fragment nazwy (FR-005);
+  więcej niż 13 cyfr → brak wyników z informacją, że EAN ma 13 cyfr.
 - Filtr po atrybucie słownikowym bez wybranej wartości: nie zawęża listy.
 - Wartość słownika z linku, która nie należy do słownika wybranego atrybutu: pomijana z informacją.
 - Strona bardzo daleka (np. 3 000): wynik jest poprawny, czas odpowiedzi może być dłuższy (patrz SC).
@@ -165,20 +184,23 @@ widok (filtry, sortowanie, strona, wyniki).
 
 - **FR-001**: Lista MUST pokazywać dla każdego produktu: nazwę, EAN, pełną ścieżkę kategorii, status,
   kompletność jako „uzupełnione/wymagane” i datę ostatniej modyfikacji.
-- **FR-002**: Lista MUST być stronicowana z numerami stron i pokazywać łączną liczbę wyników dla
-  bieżących filtrów; rozmiar strony do wyboru z kilku wartości (domyślnie 50).
+- **FR-002**: Lista MUST być stronicowana z numerami stron (w tym ostatnią) i pokazywać dokładną
+  łączną liczbę wyników dla bieżących filtrów; rozmiar strony do wyboru z kilku wartości (domyślnie 50).
 - **FR-003**: Domyślna kolejność MUST być od ostatnio zmodyfikowanych.
 
 **Wyszukiwanie i filtry**
 
-- **FR-004**: System MUST wyszukiwać produkty, których nazwa zawiera podaną frazę, bez względu na
-  wielkość liter; fraza MUST mieć co najmniej 3 znaki (krótsza → podpowiedź, brak filtrowania).
-- **FR-005**: Fraza złożona z dokładnie 13 cyfr MUST być traktowana jako EAN i zwracać produkt
-  o tym EAN-ie (dopasowanie dokładne).
+- **FR-004**: System MUST wyszukiwać produkty, których nazwa zawiera podaną frazę w dowolnym miejscu
+  (także w środku słowa: „otter” → „Harry Potter”), bez względu na wielkość liter; fraza MUST mieć
+  co najmniej 3 znaki (krótsza → podpowiedź, brak filtrowania).
+- **FR-005**: Fraza złożona z samych cyfr MUST być interpretowana po długości: 13 cyfr → produkt
+  o dokładnie tym EAN-ie; 7–12 cyfr → produkty, których EAN zaczyna się od tych cyfr (np. prefiks
+  producenta); mniej niż 7 cyfr → wyszukiwanie jak fragmentu nazwy (FR-004).
 - **FR-006**: System MUST filtrować po kategorii z uwzględnieniem wszystkich jej podkategorii.
 - **FR-007**: System MUST filtrować po statusie (DRAFT, ACTIVE lub oba).
-- **FR-008**: System MUST filtrować po wartości wybranego atrybutu słownikowego; produkt pasuje, gdy
-  ma tę wartość w tym atrybucie (w atrybucie wielowartościowym — jako jedną z wartości).
+- **FR-008**: System MUST filtrować po wartości wybranego atrybutu słownikowego — jedna para (atrybut,
+  wartość) naraz; produkt pasuje, gdy ma tę wartość w tym atrybucie (w atrybucie wielowartościowym —
+  jako jedną z wartości). Wybór innej pary zastępuje poprzednią.
 - **FR-009**: System MUST podpowiadać wartości słownika atrybutu po wpisaniu fragmentu (co najmniej
   2 znaki), zwracając ograniczoną liczbę dopasowań (do 20), najpierw zaczynające się od frazy.
 - **FR-010**: Wszystkie aktywne filtry MUST być łączone koniunkcją (AND).
@@ -236,11 +258,11 @@ widok (filtry, sortowanie, strona, wyniki).
 - Dane i model pochodzą ze specu 001; lista tylko czyta (bez edycji, zaznaczania i zmiany masowej).
 - Wyszukiwanie po nazwie rozróżnia polskie znaki („łódź” nie znajdzie „lodz”); nie obejmuje odmiany
   słów ani literówek (to zakres wyszukiwarki pełnotekstowej — opis w README).
-- Sortowanie po nazwie używa domyślnego porządku bazy; idealny porządek alfabetu polskiego
-  (np. „Ł” po „L”) jest opisany w README jako dalszy krok.
-- Łączna liczba wyników jest dokładna; przy znacznie większym wolumenie można przejść na wartość
-  szacowaną (opis w README).
+- Sortowanie po nazwie używa domyślnego porządku bazy (polskie litery w pobliżu liter bazowych, ale
+  nie dokładnie wg polskiej normy); dokładny porządek (np. „Ł” zawsze po „L”) — dalszy krok w README.
+- Przy znacznie większym wolumenie dokładny licznik można zastąpić szacowanym lub uciętym
+  („ponad 10 000”) — opis w README.
 - Dostępne rozmiary strony: 25, 50, 100.
 - Drzewo kategorii do wyboru filtra jest w całości dostępne w interfejsie (~500 pozycji).
-- Filtr słownikowy obejmuje jedną parę (atrybut, wartość) naraz; wiele par — dalszy krok.
+- Filtr słownikowy z wieloma parami lub wieloma wartościami jednego atrybutu — dalszy krok w README.
 - Brak logowania i uprawnień.
