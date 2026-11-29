@@ -135,8 +135,8 @@ testy `backend/src/test/java/com/pawelec97/catalog/` jako `…/test/`.
 
 ## Phase 10: Polish
 
-- [ ] T029 [P] `docs/context/readme-notes.md`: uproszczenia z 002 — kolacja ICU `pl` do sortowania, licznik szacowany przy większym wolumenie, wiele par słownikowych, drzewo kategorii zamiast listy, głębokie strony OFFSET vs keyset, Elasticsearch dla odmiany/literówek
-- [ ] T030 Walidacja quickstart.md §1–§5 od zera (`docker compose down -v && up --build`)
+- [X] T029 [P] `docs/context/readme-notes.md`: uproszczenia z 002 — kolacja ICU `pl` do sortowania, licznik szacowany przy większym wolumenie, wiele par słownikowych, drzewo kategorii zamiast listy, głębokie strony OFFSET vs keyset, Elasticsearch dla odmiany/literówek
+- [X] T030 Walidacja quickstart.md §1–§5 od zera (`docker compose down -v && up --build`)
 
 **Commit**: `docs: readme notes after 002`
 

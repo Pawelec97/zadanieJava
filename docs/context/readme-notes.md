@@ -47,6 +47,9 @@ Skrypt: `docs/context/explain/002-list.sql`, pełny wynik: `docs/context/explain
   - podpowiedzi to Seq Scan po 25 000 wierszy (5,6 ms); przy setkach tysięcy wartości — GIN trigram na
     `dictionary_value.normalized_value`.
 - Czas end-to-end przez nginx (curl): strona + licznik 10–180 ms, w zależności od przypadku.
+- Walidacja od zera (quickstart 002): `down -v && up --build` → gotowe po 67 s (4 migracje); link ze
+  wszystkimi filtrami, sortowaniem i stroną daje identyczny widok po F5 i w nowej karcie; wynik
+  kombinacji filtrów (14 338) zgodny z niezależnym zapytaniem SQL (JOIN + DISTINCT).
 
 ## Uproszczenia i co dalej (spec 001)
 - **Brak edycji drzewa kategorii i definicji atrybutów.** Dane definicji powstają tylko w generatorze,
@@ -68,6 +71,25 @@ Skrypt: `docs/context/explain/002-list.sql`, pełny wynik: `docs/context/explain
   nie są zapisywane przez JPA (pula id Hibernate przy `INCREMENT BY 50`).
 - **Puste teksty nie są zapisywane** przez serwis zapisu (nie są wartością); generator celowo
   zapisuje część wartości z samych spacji, żeby sprawdzić regułę `isFilled` na prawdziwych danych.
+
+## Uproszczenia i co dalej (spec 002)
+- **Sortowanie po nazwie w kolacji bazy (`en_US.utf8`)** — polskie litery w pobliżu bazowych, ale nie
+  wg polskiej normy. Dalej: kolacja ICU `pl-x-icu` w indeksie `(name COLLATE "pl-x-icu", id)` i w `ORDER BY`.
+- **Dokładny licznik** (osobny `count(*)`, max 34 ms przy 200 tys.). Przy milionach produktów: szacunek
+  z `EXPLAIN` / statystyk albo „ponad 10 000” dla szerokich filtrów.
+- **Paginacja OFFSET** — numery stron i link do strony; koszt rośnie z głębokością (najgorszy przypadek
+  64 ms na stronie 100). Dla eksportu / nieskończonego scrolla: keyset po `(sort, id)`.
+- **Jedna para (atrybut, wartość) w filtrze słownikowym.** Kilka par = kilka `EXISTS` (AND) albo
+  `IN (…)` dla wielu wartości jednego atrybutu (OR); ten sam indeks częściowy.
+- **Wyszukiwanie fragmentu nazwy przez `pg_trgm`** — bez odmiany słów, synonimów i literówek. Elasticsearch
+  (lub OpenSearch) jako read model dopiero przy wyszukiwaniu pełnotekstowym z polską fleksją i facetami;
+  Postgres zostaje źródłem prawdy.
+- **Filtr kategorii jako wyszukiwalna lista pełnych ścieżek** (~500) zamiast drzewa — szybciej w użyciu
+  i w budowie; drzewo z rozwijaniem gałęzi to dalszy krok UI.
+- **Front nie odróżnia „brak dopasowań” od „wybrana wartość jest jedyną podpowiedzią”** w filtrze
+  słownikowym — kosmetyka do poprawy.
+- **Statystyki planera** niedoszacowują popularnych wartości słownika (rozkład Zipfa) — przy większym
+  wolumenie `SET STATISTICS` na `product_attribute_value.dict_value_id`.
 
 ## Praca z AI
 - Praca metodą SDD z GitHub Spec Kit 1.4.6. Katalogi `.specify/` (skrypty, szablony, konfiguracja)
