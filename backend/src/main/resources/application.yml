@@ -11,6 +11,11 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate   # schemat należy do Flyway, Hibernate tylko sprawdza
+    properties:
+      hibernate:
+        jdbc:
+          batch_size: 50   # wstawienia wartości produktu jednym batchem zamiast N INSERT-ów
+        order_inserts: true
 
 catalog:
   generator:              # wolumen docelowy z zadania (spec 001, FR-019)

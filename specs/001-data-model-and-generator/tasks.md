@@ -87,10 +87,10 @@ reguł. Każda porcja kończy się działającą wersją i **propozycją commita
 
 **Independent Test**: `ProductServiceIT` (T024).
 
-- [ ] T021 [US2] `…/catalog/category/EffectiveAttributesQuery.java` (JdbcTemplate): efektywne atrybuty liścia jednym zapytaniem po prefiksie `category.path` z `bool_or(category_attribute.required)` (data-model.md „Efektywne atrybuty liścia”)
-- [ ] T022 [US2] `…/catalog/product/ProductValidator.java` i `ProductValidationException.java` (błędy per pole: kod atrybutu/pole → powód): typ wartości, skala ≤ 4 bez zaokrąglania (data-model.md `product_attribute_value.value_num`), długość tekstu (`product_attribute_value.value_text`), wartość ze słownika atrybutu, atrybut należy do efektywnego zestawu, jednowartościowy ≤ 1, deduplikacja wielowartościowych, niezmiennik ACTIVE (FR-013, FR-015) — korzysta z `AttributeValueRules`
-- [ ] T023 [US2] `…/catalog/product/ProductService.java`: `save(ProductCommand)` w jednej `@Transactional` — walidacja (T022), zastąpienie wartości bez N+1 (usunięcie i wstawienie batchem), przeliczenie `product.required_filled`/`product.required_total`, ustawienie `product.modified_at`, podbicie `product.version` także przy zmianie samych wartości (FR-016–FR-018)
-- [ ] T024 [US2] Test integracyjny `…/test/product/ProductServiceIT.java`: scenariusze US2 1–6 (kompletność „2 z 3”, `false`/`0` uzupełnione, pusty tekst nie, DRAFT→ACTIVE z kompletem OK, bez kompletu odrzucone z listą brakujących), zmiana samych wartości podbija wersję
+- [X] T021 [US2] `…/catalog/category/EffectiveAttributesQuery.java` (JdbcTemplate): efektywne atrybuty liścia jednym zapytaniem po prefiksie `category.path` z `bool_or(category_attribute.required)` (data-model.md „Efektywne atrybuty liścia”)
+- [X] T022 [US2] `…/catalog/product/ProductValidator.java` i `ProductValidationException.java` (błędy per pole: kod atrybutu/pole → powód): typ wartości, skala ≤ 4 bez zaokrąglania (data-model.md `product_attribute_value.value_num`), długość tekstu (`product_attribute_value.value_text`), wartość ze słownika atrybutu, atrybut należy do efektywnego zestawu, jednowartościowy ≤ 1, deduplikacja wielowartościowych, niezmiennik ACTIVE (FR-013, FR-015) — korzysta z `AttributeValueRules`
+- [X] T023 [US2] `…/catalog/product/ProductService.java`: `save(ProductCommand)` w jednej `@Transactional` — walidacja (T022), zastąpienie wartości bez N+1 (usunięcie i wstawienie batchem), przeliczenie `product.required_filled`/`product.required_total`, ustawienie `product.modified_at`, podbicie `product.version` także przy zmianie samych wartości (FR-016–FR-018)
+- [X] T024 [US2] Test integracyjny `…/test/product/ProductServiceIT.java`: scenariusze US2 1–6 (kompletność „2 z 3”, `false`/`0` uzupełnione, pusty tekst nie, DRAFT→ACTIVE z kompletem OK, bez kompletu odrzucone z listą brakujących), zmiana samych wartości podbija wersję
 
 **Commit**: `feat(product): single domain validation for product writes with ACTIVE invariant`
 

@@ -45,6 +45,15 @@ public class ProductAttributeValue {
     protected ProductAttributeValue() {
     }
 
+    ProductAttributeValue(Product product, Attribute attribute, AttributeValue value, DictionaryValue dictValue) {
+        this.product = product;
+        this.attribute = attribute;
+        this.valueText = value.text();
+        this.valueNum = value.number();
+        this.valueBool = value.bool();
+        this.dictValue = dictValue;
+    }
+
     public Long getId() {
         return id;
     }

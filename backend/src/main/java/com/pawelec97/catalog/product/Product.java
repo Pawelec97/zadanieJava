@@ -50,6 +50,26 @@ public class Product {
     protected Product() {
     }
 
+    Product(String ean, String name, Category category, ProductStatus status,
+            AttributeValueRules.Completeness completeness, Instant now) {
+        update(ean, name, category, status, completeness, now);
+    }
+
+    /**
+     * Każdy zapis ustawia {@code modifiedAt}, więc wiersz jest zawsze „brudny” i Hibernate
+     * podbija {@code version} — także gdy zmieniły się tylko wartości atrybutów (FR-018).
+     */
+    void update(String ean, String name, Category category, ProductStatus status,
+                AttributeValueRules.Completeness completeness, Instant now) {
+        this.ean = ean;
+        this.name = name;
+        this.category = category;
+        this.status = status;
+        this.requiredFilled = completeness.filled();
+        this.requiredTotal = completeness.total();
+        this.modifiedAt = now;
+    }
+
     public Long getId() {
         return id;
     }
