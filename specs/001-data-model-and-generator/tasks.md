@@ -137,9 +137,9 @@ reguł. Każda porcja kończy się działającą wersją i **propozycją commita
 
 ## Phase 8: Polish
 
-- [ ] T031 [P] `docs/context/readme-notes.md`: uproszczenia z 001 — brak edycji drzewa/definicji (FR-005a tylko w generatorze), tylko EAN-13, `down -v` po zmianie generatora, front nie odróżnia „ładowanie” od „backend nie działa”, wznawianie ładowania poza zakresem
-- [ ] T032 [P] `docs/context/workflow.md`: nazwy komend Spec Kit z myślnikiem (`/speckit-specify` itd.)
-- [ ] T033 Walidacja quickstart.md od zera (§1–§5) i aktualizacja wyników w `docs/context/readme-notes.md`
+- [X] T031 [P] `docs/context/readme-notes.md`: uproszczenia z 001 — brak edycji drzewa/definicji (FR-005a tylko w generatorze), tylko EAN-13, `down -v` po zmianie generatora, front nie odróżnia „ładowanie” od „backend nie działa”, wznawianie ładowania poza zakresem
+- [X] T032 [P] `docs/context/workflow.md`: nazwy komend Spec Kit z myślnikiem (`/speckit-specify` itd.)
+- [X] T033 Walidacja quickstart.md od zera (§1–§5) i aktualizacja wyników w `docs/context/readme-notes.md`
 
 **Commit**: `docs: readme notes and workflow after 001`
 

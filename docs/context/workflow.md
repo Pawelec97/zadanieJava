@@ -20,15 +20,15 @@ Instalacja:
 uv tool install specify-cli --from git+https://github.com/github/spec-kit.git
 specify init . --ai claude
 ```
-Nazwy komend zależą od wersji (`/speckit.specify` lub `/speckit-specify`) — sprawdzić po `init`.
+Spec Kit 1.4.6 (integracja Claude, skrypty PowerShell): komendy z myślnikiem, np. `/speckit-specify`.
 `.specify/` i `specs/` zostają w repo; repo startuje bez Spec Kit.
 
 Przy jednym dniu:
-1. `/speckit.constitution` — raz (treść poniżej).
-2. `/speckit.specify` — CO i DLACZEGO (fragment `task-spec.md`, bez stacku).
-3. `/speckit.clarify` — odpowiedzi daje Paweł.
-4. `/speckit.plan` — kluczowe decyzje z `decisions.md` podaje Paweł, nie agent.
-5. `/speckit.tasks` → `/speckit.implement` porcjami; po każdym zadaniu review, test, commit.
+1. `/speckit-constitution` — raz (treść poniżej).
+2. `/speckit-specify` — CO i DLACZEGO (fragment `task-spec.md`, bez stacku).
+3. `/speckit-clarify` — odpowiedzi daje Paweł.
+4. `/speckit-plan` — kluczowe decyzje z `decisions.md` podaje Paweł, nie agent.
+5. `/speckit-tasks` → `/speckit-implement` porcjami; po każdym zadaniu review, test, commit.
 Pominąć: `checklist`, `analyze`, `converge`.
 
 Kolejność specyfikacji: `001-data-model-and-generator` → `002-product-list` → `003-product-form` → `004-bulk-update`.
