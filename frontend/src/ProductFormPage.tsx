@@ -19,7 +19,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Controller, type Resolver, useForm, useWatch } from 'react-hook-form'
-import { useLocation, useNavigate, useParams } from 'react-router'
+import { useBlocker, useLocation, useNavigate, useParams } from 'react-router'
 import { z } from 'zod'
 import {
   ApiError,
@@ -203,6 +203,7 @@ function ProductFormPage() {
       if (isNew) {
         // Formularz „czysty” przed nawigacją; replace — „wstecz” i odświeżenie nie tworzą drugiego produktu (FR-009).
         reset(toFormValues(result).values)
+        leavingAfterSave.current = true
         navigate(`/products/${result.id}`, { replace: true, state: { saved: true } })
       } else {
         setSaved(true)
@@ -234,10 +235,34 @@ function ProductFormPage() {
   const goBack = () => (location.key !== 'default' ? navigate(-1) : navigate('/'))
   const leafCategories = (categories.data ?? []).filter((c) => c.leaf)
 
+  // FR-010: niezapisane zmiany — nawigacja w aplikacji (useBlocker) i zamknięcie/odświeżenie karty (beforeunload).
+  const leavingAfterSave = useRef(false)
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) =>
+      changed && !leavingAfterSave.current && currentLocation.pathname !== nextLocation.pathname,
+  )
+  useEffect(() => {
+    if (!changed) return
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault()
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [changed])
+
   if (product.isLoading) {
     return (
       <Container size="md" py="md">
         <Loader />
+      </Container>
+    )
+  }
+
+  if (product.isError && product.error instanceof ApiError && product.error.status === 404) {
+    return (
+      <Container size="md" py="md">
+        <Alert color="red" title="Produkt nie istnieje" mb="md">
+          Produkt o tym adresie nie istnieje albo został usunięty.
+        </Alert>
+        <Button onClick={() => navigate('/')}>Wróć do listy</Button>
       </Container>
     )
   }
@@ -276,6 +301,19 @@ function ProductFormPage() {
           </Button>
         </Alert>
       )}
+      <Modal opened={blocker.state === 'blocked'} onClose={() => blocker.reset?.()} title="Niezapisane zmiany">
+        <Text size="sm" mb="md">
+          Masz niezapisane zmiany. Opuścić formularz i je utracić?
+        </Text>
+        <Group justify="flex-end">
+          <Button variant="default" onClick={() => blocker.reset?.()}>
+            Zostań
+          </Button>
+          <Button color="red" onClick={() => blocker.proceed?.()}>
+            Opuść bez zapisu
+          </Button>
+        </Group>
+      </Modal>
       <Modal opened={confirmReload} onClose={() => setConfirmReload(false)} title="Wczytać aktualną wersję?">
         <Text size="sm" mb="md">
           Twoje niezapisane zmiany w formularzu zostaną utracone.

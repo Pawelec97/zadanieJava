@@ -5,15 +5,17 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, RouterProvider } from 'react-router'
-import { isBackendStarting } from './api'
+import { ApiError, isBackendStarting } from './api'
 import ProductFormPage from './ProductFormPage'
 import ProductListPage from './ProductListPage'
 
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      // Backend w trakcie ładowania danych → ponawiaj bez końca co 3 s; inne błędy — raz.
-      retry: (failureCount, error) => isBackendStarting(error) || failureCount < 1,
+      // Backend w trakcie ładowania danych → ponawiaj bez końca co 3 s; błędy klienta (4xx) — nie ponawiaj;
+      // pozostałe — raz.
+      retry: (failureCount, error) =>
+        isBackendStarting(error) || (failureCount < 1 && !(error instanceof ApiError && error.status < 500)),
       retryDelay: 3000,
       refetchOnWindowFocus: false,
     },
