@@ -15,6 +15,21 @@ kategorii — komplet w tym samym zapisie albo odmowa, możliwe świadome przej�
 Równoczesna edycja: zapis po cudzej zmianie odrzucony czytelnie, wpisane dane nie przepadają. Poza zakresem:
 usuwanie, historia zmian, edycja definicji, zmiana masowa."
 
+## Clarifications
+
+### Session 2026-11-29
+
+- Q: Co po odrzuceniu zapisu z powodu cudzej zmiany? → A: Komunikat o konflikcie, wpisane dane zostają
+  w polach, przycisk „Wczytaj aktualną wersję” (po potwierdzeniu utraty zmian); bez podglądu różnic,
+  automatycznego scalania i „nadpisz mimo to” (opis w README jako dalszy krok).
+- Q: Kiedy wartość dodana z formularza trafia do słownika? → A: Od razu po „Dodaj” — jest wybrana w polu
+  i zostaje w słowniku nawet przy porzuceniu formularza (sprzątanie nieużywanych wartości — README).
+- Q: Co sprawdza sam formularz przed wysłaniem? → A: Format i wymagane (liczba ≤ 4 miejsca, długości,
+  EAN-13 z cyfrą kontrolną, komplet przy ACTIVE) — z takimi błędami zapis nie jest wysyłany; duplikat EAN,
+  konflikt wersji i przynależność do słownika — tylko system.
+- Q: Gdzie trafia użytkownik po udanym zapisie? → A: Zostaje w formularzu z potwierdzeniem „Zapisano”;
+  nowy produkt przechodzi pod adres swojej edycji (odświeżenie nie tworzy duplikatu).
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Edycja produktu z atrybutami kategorii (Priority: P1)
@@ -170,10 +185,16 @@ innych produktów; dodanie „  znak ” przy istniejącym „Znak” wybiera �
 **Zapis i walidacja**
 
 - **FR-007**: Zapis MUST przechodzić przez walidację systemu (jedna reguła dla wszystkich ścieżek zmiany
-  produktu); formularz MAY sprawdzać to samo wcześniej, ale wynik systemu jest rozstrzygający.
+  produktu); wynik systemu jest rozstrzygający, a jego błędy MUST trafiać do pól.
+- **FR-007a**: Formularz MUST sprawdzać przed wysłaniem reguły formatu i wymagalności (liczba ≤ 4 miejsca po
+  przecinku, długości tekstów, EAN-13 z cyfrą kontrolną, komplet wymaganych przy ACTIVE) i przy takich błędach
+  MUST NOT wysyłać zapisu; reguły wymagające danych systemu (unikalność EAN, wersja, przynależność wartości
+  do słownika) sprawdza wyłącznie system.
 - **FR-008**: Odrzucony zapis MUST pokazywać wszystkie błędy naraz przy właściwych polach (EAN, nazwa,
   kategoria, poszczególne atrybuty), czytelnym językiem.
-- **FR-009**: Udany zapis MUST potwierdzać zapis i pokazywać aktualny stan produktu (kompletność, data modyfikacji).
+- **FR-009**: Udany zapis MUST potwierdzać zapis i zostawiać użytkownika w formularzu z aktualnym stanem
+  produktu (kompletność, data modyfikacji, nowa wersja do kolejnego zapisu); po utworzeniu produktu adres
+  MUST wskazywać edycję tego produktu, tak by odświeżenie nie tworzyło duplikatu.
 - **FR-010**: Opuszczenie formularza z niezapisanymi zmianami MUST ostrzegać przed ich utratą.
 
 **Zmiana kategorii (decyzje 4 i 5)**
@@ -191,12 +212,13 @@ innych produktów; dodanie „  znak ” przy istniejącym „Znak” wybiera �
 - **FR-014**: Zapis MUST być odrzucony, jeśli produkt zmienił się od momentu wczytania formularza (ktokolwiek
   i jakkolwiek go zapisał), z komunikatem o konflikcie.
 - **FR-015**: Po konflikcie wpisane dane MUST zostać w formularzu; użytkownik MUST móc wczytać aktualną wersję
-  produktu (po potwierdzeniu utraty swoich zmian).
+  produktu (po potwierdzeniu utraty swoich zmian). Formularz MUST NOT oferować nadpisania cudzych zmian ani
+  automatycznego scalania — kolejny zapis wymaga wczytania aktualnej wersji.
 
 **Słownik z formularza**
 
-- **FR-016**: Pole słownikowe MUST umożliwiać dodanie wartości, której nie ma w podpowiedziach; dodana wartość
-  MUST zostać wybrana w polu.
+- **FR-016**: Pole słownikowe MUST umożliwiać dodanie wartości, której nie ma w podpowiedziach; wartość MUST
+  trafić do słownika od razu (niezależnie od zapisu produktu) i zostać wybrana w polu.
 - **FR-017**: Dodanie wartości równej istniejącej po normalizacji (wielkość liter, spacje) MUST wybrać istniejącą
   pozycję bez tworzenia nowej — również przy równoczesnym dodaniu przez dwie osoby.
 
@@ -228,9 +250,7 @@ innych produktów; dodanie „  znak ” przy istniejącym „Znak” wybiera �
 
 - Reguły zapisu, walidacji, niezmiennika ACTIVE, słownika i EAN-13 pochodzą ze specu 001 (już zaimplementowane);
   ten spec dodaje wejście z listy, formularz i obsługę konfliktu po stronie użytkownika.
-- Po udanym zapisie użytkownik zostaje w formularzu (z potwierdzeniem); powrót do listy — przyciskiem lub „wstecz”.
-- Po dodaniu nowego produktu formularz przechodzi w tryb edycji tego produktu.
-- Wartość dodana do słownika zostaje w nim nawet, gdy produkt nie zostanie zapisany.
+- Powrót do listy — przyciskiem lub „wstecz”, z zachowanymi filtrami listy.
 - Kolejność pól atrybutów: najpierw wymagane, potem opcjonalne, w każdej grupie alfabetycznie.
 - Edycja kategorii i definicji atrybutów, usuwanie produktów i historia zmian — poza zakresem (README).
 - Brak logowania — konflikt nie pokazuje, kto zapisał zmiany.
