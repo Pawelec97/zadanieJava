@@ -179,8 +179,8 @@ odrzucana.
 - Wartość atrybutu słownikowego spoza słownika przypisanego do atrybutu: zapis odrzucony.
 - Wartość niezgodna z typem atrybutu (np. tekst w atrybucie liczbowym): zapis odrzucony.
 - Wartość atrybutu, którego nie ma w kategorii produktu ani u jej przodków: zapis odrzucony.
-- Ładowanie danych przerwane w połowie (np. wyłączenie systemu): stan nie jest traktowany jako
-  „dane istnieją”; ponowne uruchomienie po wyczyszczeniu środowiska ładuje dane od nowa.
+- Ładowanie danych przerwane w połowie (np. wyłączenie systemu): częściowe dane nie zostają
+  zachowane, a następne uruchomienie automatycznie ładuje dane od nowa.
 - Liczby z częścią ułamkową (do 4 miejsc) i ujemne są poprawnymi wartościami atrybutu liczbowego;
   wartość z 5 lub więcej miejscami po przecinku jest odrzucana.
 
@@ -314,8 +314,10 @@ odrzucana.
 - EAN-8 i inne formaty GTIN są poza zakresem (opis w README jako dalszy krok).
 - Tekst atrybutu ma rozsądny limit długości (np. do 1000 znaków), a nazwa produktu do 255 znaków.
 - Normalizacja wartości słownika nie usuwa polskich znaków diakrytycznych („Łódź” ≠ „Lodz”).
-- Ładowanie danych jest jednorazowe: przerwane ładowanie wymaga wyczyszczenia środowiska i ponownego
-  uruchomienia; wznawianie przerwanego ładowania jest poza zakresem.
+- Ładowanie danych jest jednorazowe i niepodzielne: przerwane ładowanie jest w całości wycofywane
+  i powtarzane od początku przy następnym starcie; wznawianie od miejsca przerwania jest poza zakresem.
+- Zmiana logiki generatora w trakcie pracy wymaga wyczyszczenia środowiska (dane wygenerowane
+  wcześniej nie są przeliczane).
 - Cel czasu ładowania (SC-001) dotyczy komputera deweloperskiego z bazą w kontenerze; nie jest to
   wymaganie produkcyjne.
 - Dane generowane są bez sensu biznesowego (losowe nazwy), ale z realistycznym rozkładem.

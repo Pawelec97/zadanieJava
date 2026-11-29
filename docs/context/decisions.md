@@ -48,8 +48,13 @@ Indeksy pod zapytania listy (do weryfikacji `EXPLAIN ANALYZE`):
 | Bulk: atrybut wielowartościowy | zastąp / dodaj / tryb do wyboru | **✅ zastąp** (DELETE + INSERT w transakcji batcha); „dodaj/usuń” jako dalszy krok → README |
 | Bulk: atrybut nie istnieje w kategorii produktu | pomiń / dodaj mimo to | **✅ pomiń z powodem** (`ATTRIBUTE_NOT_IN_CATEGORY`); opcjonalnie UI pokazuje tylko pasujące atrybuty |
 | Atomowość zmiany masowej | wszystko albo nic / częściowy sukces | **✅ częściowy sukces z raportem** — batche w osobnych transakcjach, snapshot ID, liczniki per powód |
+| Mechanizm generatora | migracja Java Flyway / ApplicationRunner / skrypt SQL | **✅ migracja Java Flyway (`V2`)** — idempotencja, gotowość po załadowaniu, rollback przy przerwaniu; indeksy w `V3` po danych |
+| Ładowanie danych generatora | `COPY` / JDBC batch | **✅ `COPY FROM STDIN`** strumieniowo (CopyManager); ID z liczników + `setval`; `ANALYZE` na koniec |
+| Losowość generatora | stałe ziarno / losowe | **✅ stałe ziarno** w konfiguracji — powtarzalne `EXPLAIN` w README i testy |
+| Uruchamianie testów z Testcontainers | WSL / kontener Maven / Docker TCP dla Windows | **✅ WSL**: JDK 21 w WSL + Maven Wrapper; bez H2 |
 | Uruchamianie joba bulk | poller `@Scheduled` / `@Async` po commicie | **✅ poller `@Scheduled(fixedDelay)`** podejmuje PENDING; `POST` → 202 + id, front polluje status; wiele instancji (`SKIP LOCKED`) → README |
 | Paginacja | OFFSET / keyset | **✅ OFFSET** (numery stron, link do strony); koszt głębokich stron i COUNT(*) zmierzony EXPLAIN ANALYZE → README |
+| Postać ścieżki kategorii | tekst + `LIKE` / `ltree` | **✅ tekst `'/1/5/23/'` + `LIKE 'prefiks%'`**, indeks `text_pattern_ops`; separatory na obu końcach |
 | Przechowywanie wartości | EAV / JSONB | **✅ EAV z typowanymi kolumnami** — FK do słownika, CHECK „dokładnie jedna kolumna”, tani filtr i bulk |
 
 ## Infrastruktura, której świadomie nie ma (do README)
