@@ -86,8 +86,8 @@ w kolejności priorytetów; `ProductFormPage` rośnie historia po historii (sekw
 **Goal**: podgląd usuwanych wartości, powrót przywraca, ACTIVE wymaga kompletu nowej kategorii (decyzje 4 i 5).
 **Independent Test**: quickstart.md §4.
 
-- [ ] T016 [US4] W `ProductFormPage.tsx`: zmiana kategorii (tylko liście) → pobranie definicji nowej kategorii, pola nowej kategorii z wartościami wspólnych atrybutów, `Alert` „Zostaną usunięte przy zapisie: …” z `removedOnCategoryChange`; wartości spoza kategorii zostają w stanie (powrót przywraca); zapis wysyła tylko atrybuty bieżącej kategorii (`buildPayload`)
-- [ ] T017 [US4] W `ProductApiIT.java`: zmiana kategorii usuwa wartości spoza nowej kategorii (wspólne zostają); ACTIVE bez kompletu nowej kategorii → `400` z błędem pola; ten sam zapis z `DRAFT` → `200`; wysłanie atrybutu spoza nowej kategorii → `400 ATTRIBUTE_NOT_IN_CATEGORY`
+- [X] T016 [US4] W `ProductFormPage.tsx`: zmiana kategorii (tylko liście) → pobranie definicji nowej kategorii, pola nowej kategorii z wartościami wspólnych atrybutów, `Alert` „Zostaną usunięte przy zapisie: …” z `removedOnCategoryChange`; wartości spoza kategorii zostają w stanie (powrót przywraca); zapis wysyła tylko atrybuty bieżącej kategorii (`buildPayload`)
+- [X] T017 [US4] W `ProductApiIT.java`: zmiana kategorii usuwa wartości spoza nowej kategorii (wspólne zostają); ACTIVE bez kompletu nowej kategorii → `400` z błędem pola; ten sam zapis z `DRAFT` → `200`; wysłanie atrybutu spoza nowej kategorii → `400 ATTRIBUTE_NOT_IN_CATEGORY`
 
 **Commit**: `feat(form): category change with removed values preview`
 

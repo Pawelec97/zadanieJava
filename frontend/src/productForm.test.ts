@@ -4,6 +4,7 @@ import {
   buildPayload,
   completeness,
   EMPTY_FORM,
+  hasChanges,
   isFilled,
   isValidEan13,
   parseDecimal,
@@ -109,6 +110,20 @@ describe('removedOnCategoryChange', () => {
     const attributes = { '1': ['Kowalski'], '2': ['5'], '3': [''] }
     expect(removedOnCategoryChange(attributes, [field(1, 'TEXT')])).toEqual(['2'])
     expect(removedOnCategoryChange(attributes, [field(1, 'TEXT'), field(2, 'NUMBER')])).toEqual([])
+  })
+})
+
+describe('hasChanges', () => {
+  const loaded = { ...EMPTY_FORM, ean: '5901234123457', name: 'K', categoryId: '1', attributes: { '1': ['a'], '2': [] } }
+
+  it('ignores empty fields and extra keys left by another category', () => {
+    expect(hasChanges({ ...loaded, attributes: { '1': ['a'], '7': [], '8': ['  '] } }, loaded)).toBe(false)
+  })
+
+  it('detects real changes', () => {
+    expect(hasChanges({ ...loaded, name: 'L' }, loaded)).toBe(true)
+    expect(hasChanges({ ...loaded, attributes: { '1': ['a', 'b'] } }, loaded)).toBe(true)
+    expect(hasChanges({ ...loaded, categoryId: '2' }, loaded)).toBe(true)
   })
 })
 

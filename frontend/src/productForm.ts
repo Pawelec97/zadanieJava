@@ -134,4 +134,23 @@ export function toFormValues(product: ProductDetails): { values: FormValues; lab
   }
 }
 
-export const EMPTY_FORM: FormValues = { ean: '', name: '', categoryId: null, status: 'DRAFT', attributes: {} }
+/**
+ * Czy treść formularza różni się od wczytanej wersji — porównanie znaczenia, nie struktury: puste pola i klucze
+ * po polach innej kategorii nie są zmianą (powrót do poprzedniej kategorii = brak zmian).
+ */
+export function hasChanges(current: FormValues, loaded: FormValues): boolean {
+  const essence = (v: FormValues) =>
+    JSON.stringify({
+      ean: v.ean,
+      name: v.name,
+      categoryId: v.categoryId,
+      status: v.status,
+      attributes: Object.entries(v.attributes ?? {})
+        .map(([id, values]) => [id, (values ?? []).filter((x) => isFilled([x]))] as const)
+        .filter(([, values]) => values.length > 0)
+        .sort(([a], [b]) => a.localeCompare(b)),
+    })
+  return essence(current) !== essence(loaded)
+}
+
+export const EMPTY_FORM: FormValues ={ ean: '', name: '', categoryId: null, status: 'DRAFT', attributes: {} }

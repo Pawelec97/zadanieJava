@@ -203,6 +203,56 @@ class ProductApiIT {
         }
     }
 
+    // --- US4: zmiana kategorii (decyzje 4 i 5) ---
+
+    @Test
+    void categoryChangeDropsValuesOutsideNewCategoryAndKeepsCommonOnes() throws Exception {
+        long id = body(create(draftLeafA())).get("id").asLong();
+
+        JsonNode moved = body(update(id, """
+                {"version": 0, "ean": "%s", "name": "Przeniesiony", "categoryId": %d, "status": "DRAFT",
+                 "attributes": {"950001": [{"text": "Kowalski"}], "950005": [{"bool": false}], "950004": [{"text": "Seria X"}]}}
+                """.formatted(EAN, LEAF_B)).andExpect(status().isOk()));
+
+        assertThat(moved.get("categoryPath").asText()).isEqualTo("Root > LeafB");
+        assertThat(moved.get("attributes").findValuesAsText("attributeId"))
+                .containsExactlyInAnyOrder("950001", "950004", "950005");   // PAGES_F i PUB_F (tylko LeafA) usunięte
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM product_attribute_value WHERE product_id = ? AND attribute_id IN (950002, 950003)",
+                Long.class, id)).isZero();
+    }
+
+    @Test
+    void activeProductNeedsCompleteNewCategoryOrExplicitDraft() throws Exception {
+        long id = body(create(draftLeafA().replace("\"DRAFT\"", "\"ACTIVE\""))).get("id").asLong();
+        String moveTemplate = """
+                {"version": 0, "ean": "%s", "name": "Przeniesiony", "categoryId": %d, "status": "%s",
+                 "attributes": {"950001": [{"text": "Kowalski"}]}}
+                """;
+
+        update(id, moveTemplate.formatted(EAN, LEAF_B, "ACTIVE"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors['attributes.SERIES_F']").value("REQUIRED_FOR_ACTIVE"));
+        JsonNode unchanged = body(mvc.perform(get("/api/products/" + id)));
+        assertThat(unchanged.get("categoryPath").asText()).isEqualTo("Root > LeafA");   // nic się nie zmieniło
+
+        JsonNode draft = body(update(id, moveTemplate.formatted(EAN, LEAF_B, "DRAFT")).andExpect(status().isOk()));
+        assertThat(draft.get("status").asText()).isEqualTo("DRAFT");   // świadoma decyzja użytkownika, nie systemu
+        assertThat(draft.get("requiredFilled").asInt()).isEqualTo(1);
+        assertThat(draft.get("requiredTotal").asInt()).isEqualTo(2);
+    }
+
+    @Test
+    void attributeOutsideNewCategoryIsRejected() throws Exception {
+        long id = body(create(draftLeafA())).get("id").asLong();
+
+        update(id, """
+                {"version": 0, "ean": "%s", "name": "X", "categoryId": %d, "status": "DRAFT",
+                 "attributes": {"950002": [{"number": "10"}]}}
+                """.formatted(EAN, LEAF_B))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors['attributes.950002']").value("ATTRIBUTE_NOT_IN_CATEGORY"));
+    }
+
     // --- pomocnicze ---
 
     private String draftLeafA() {

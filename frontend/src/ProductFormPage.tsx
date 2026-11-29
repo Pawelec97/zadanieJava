@@ -34,11 +34,13 @@ import {
   buildPayload,
   completeness,
   EMPTY_FORM,
+  hasChanges,
   type FormValues,
   isFilled,
   isValidEan13,
   NAME_MAX,
   parseDecimal,
+  removedOnCategoryChange,
   TEXT_MAX,
   toFormValues,
 } from './productForm'
@@ -134,6 +136,20 @@ function ProductFormPage() {
     fieldsRef.current = fieldDefs
   }, [fieldDefs])
 
+  // Definicje wszystkich widzianych kategorii — nazwy i typy atrybutów, które znikną po zmianie kategorii.
+  const [knownFields, setKnownFields] = useState<Record<string, AttributeFieldDef>>({})
+  const [lastFields, setLastFields] = useState(fields.data)
+  if (fields.data !== lastFields) {
+    setLastFields(fields.data)
+    if (fields.data) {
+      setKnownFields((current) => ({
+        ...current,
+        ...Object.fromEntries(fields.data.map((f) => [String(f.attributeId), f])),
+      }))
+    }
+  }
+  const fieldsReady = categoryId === null || (fields.isSuccess && !fields.isFetching)
+
   // Dane produktu z serwera (pierwsze wczytanie, zapis) → stan formularza.
   const loaded = useMemo(() => (product.data ? toFormValues(product.data) : undefined), [product.data])
   const resetFrom = useCallback(
@@ -161,6 +177,20 @@ function ProductFormPage() {
   const labels = useMemo(() => ({ ...loaded?.labels, ...addedLabels }), [loaded, addedLabels])
 
   const progress = completeness(fieldDefs, attributes ?? {})
+  // „Zmienione” wg treści (hasChanges), nie wg flagi RHF — powrót do poprzedniej kategorii to brak zmian.
+  const currentValues = useWatch({ control }) as FormValues
+  const changed = hasChanges(currentValues, loaded?.values ?? EMPTY_FORM)
+
+  /** FR-011: wartości atrybutów spoza bieżącej kategorii — zostają w stanie (powrót przywraca), znikną przy zapisie. */
+  const removed = fieldsReady ? removedOnCategoryChange(attributes ?? {}, fieldDefs) : []
+  const describe = (id: string) => {
+    const def = knownFields[id]
+    const values = (attributes?.[id] ?? []).filter((v) => isFilled([v]))
+    const shown = values.map((v) =>
+      def?.type === 'DICTIONARY' ? (labels[v] ?? `#${v}`) : def?.type === 'BOOLEAN' ? (v === 'true' ? 'Tak' : 'Nie') : v,
+    )
+    return `${def?.name ?? `Atrybut ${id}`} = ${shown.join(', ')}`
+  }
 
   const save = useMutation({
     mutationFn: (values: FormValues) =>
@@ -226,7 +256,7 @@ function ProductFormPage() {
         </Badge>
       </Group>
 
-      {saved && !formState.isDirty && (
+      {saved && !changed && (
         <Alert color="green" mb="md" withCloseButton onClose={() => setSaved(false)}>
           Zapisano.
         </Alert>
@@ -312,6 +342,16 @@ function ProductFormPage() {
           <Title order={4} mb="sm">
             Atrybuty kategorii
           </Title>
+          {removed.length > 0 && (
+            <Alert color="yellow" mb="md" title="Zostaną usunięte przy zapisie (nowa kategoria ich nie ma)">
+              {removed.map((id) => (
+                <div key={id}>{describe(id)}</div>
+              ))}
+              <Text size="xs" c="dimmed" mt={4}>
+                Powrót do poprzedniej kategorii przed zapisem przywraca te wartości.
+              </Text>
+            </Alert>
+          )}
           {fields.isPending && categoryId !== null && <Loader size="sm" />}
           <SimpleGrid cols={2}>
             {fieldDefs.map((f) => (
@@ -332,7 +372,7 @@ function ProductFormPage() {
         </Paper>
 
         <Group justify="flex-end">
-          <Button type="submit" loading={save.isPending} disabled={!formState.isDirty || conflict}>
+          <Button type="submit" loading={save.isPending} disabled={!changed || conflict || !fieldsReady}>
             Zapisz
           </Button>
         </Group>
