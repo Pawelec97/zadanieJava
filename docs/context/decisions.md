@@ -53,6 +53,7 @@ Indeksy pod zapytania listy (do weryfikacji `EXPLAIN ANALYZE`):
 | Ładowanie danych generatora | `COPY` / JDBC batch | **✅ `COPY FROM STDIN`** strumieniowo (CopyManager); ID z liczników + `setval`; `ANALYZE` na koniec |
 | Losowość generatora | stałe ziarno / losowe | **✅ stałe ziarno** w konfiguracji — powtarzalne `EXPLAIN` w README i testy |
 | Uruchamianie testów z Testcontainers | WSL / kontener Maven / Docker TCP dla Windows | **✅ WSL**: JDK 21 w WSL + Maven Wrapper; bez H2 |
+| Zapis w jobie bulk | `ProductService.save` per produkt / metoda partiowa | **✅ `ProductService.save` per produkt, każdy we własnej transakcji** — jedna ścieżka zapisu, częściowy sukces, krótkie blokady; partiowa jako `perf`, jeśli > 5 min / 25 tys. |
 | Uruchamianie joba bulk | poller `@Scheduled` / `@Async` po commicie | **✅ poller `@Scheduled(fixedDelay)`** podejmuje PENDING; `POST` → 202 + id, front polluje status; wiele instancji (`SKIP LOCKED`) → README |
 | Paginacja | OFFSET / keyset | **✅ OFFSET** (numery stron, link do strony); koszt głębokich stron i COUNT(*) zmierzony EXPLAIN ANALYZE → README |
 | Postać ścieżki kategorii | tekst + `LIKE` / `ltree` | **✅ tekst `'/1/5/23/'` + `LIKE 'prefiks%'`**, indeks `text_pattern_ops`; separatory na obu końcach |
