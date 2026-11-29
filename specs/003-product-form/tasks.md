@@ -63,7 +63,7 @@ w kolejności priorytetów; `ProductFormPage` rośnie historia po historii (sekw
 **Goal**: „Nowy produkt” → wybór liścia → pola kategorii → zapis; adres edycji po utworzeniu.
 **Independent Test**: quickstart.md §2.
 
-- [ ] T013 [US2] W `ProductFormPage.tsx`: tryb nowego produktu (`/products/new`), wybór kategorii tylko spośród liści (wyszukiwalny `Select` jak na liście), `POST`, po sukcesie `navigate(replace)` na `/products/:id` (FR-009); przycisk „Nowy produkt” w `ProductListPage.tsx`
+- [X] T013 [US2] W `ProductFormPage.tsx`: tryb nowego produktu (`/products/new`), wybór kategorii tylko spośród liści (wyszukiwalny `Select` jak na liście), `POST`, po sukcesie `navigate(replace)` na `/products/:id` (FR-009); przycisk „Nowy produkt” w `ProductListPage.tsx`
 
 **Commit**: `feat(form): create new product`
 

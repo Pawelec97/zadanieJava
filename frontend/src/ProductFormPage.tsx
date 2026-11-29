@@ -94,13 +94,15 @@ function ProductFormPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const queryClient = useQueryClient()
-  const [saved, setSaved] = useState(false)
+  const isNew = id === undefined
+  // Po utworzeniu produktu przechodzimy pod adres jego edycji — potwierdzenie jedzie w stanie nawigacji.
+  const [saved, setSaved] = useState(() => Boolean((location.state as { saved?: boolean } | null)?.saved))
   const [addedLabels, setAddedLabels] = useState<Record<string, string>>({})
 
   const product = useQuery({
     queryKey: ['product', id],
     queryFn: ({ signal }) => fetchJson<ProductDetails>(`/api/products/${id}`, signal),
-    enabled: id !== undefined,
+    enabled: !isNew,
   })
   const categories = useQuery({
     queryKey: ['categories'],
@@ -146,11 +148,19 @@ function ProductFormPage() {
 
   const save = useMutation({
     mutationFn: (values: FormValues) =>
-      sendJson<ProductDetails>(`/api/products/${id}`, 'PUT', buildPayload(values, fieldDefs, product.data?.version)),
+      isNew
+        ? sendJson<ProductDetails>('/api/products', 'POST', buildPayload(values, fieldDefs))
+        : sendJson<ProductDetails>(`/api/products/${id}`, 'PUT', buildPayload(values, fieldDefs, product.data?.version)),
     onSuccess: (result) => {
-      queryClient.setQueryData(['product', id], result)
+      queryClient.setQueryData(['product', String(result.id)], result)
       queryClient.invalidateQueries({ queryKey: ['products'] })
-      setSaved(true)
+      if (isNew) {
+        // Formularz „czysty” przed nawigacją; replace — „wstecz” i odświeżenie nie tworzą drugiego produktu (FR-009).
+        reset(toFormValues(result).values)
+        navigate(`/products/${result.id}`, { replace: true, state: { saved: true } })
+      } else {
+        setSaved(true)
+      }
     },
     onError: (error) => {
       if (error instanceof ApiError && error.status === 400) applyServerErrors(error.errors)
@@ -177,7 +187,7 @@ function ProductFormPage() {
   const goBack = () => (location.key !== 'default' ? navigate(-1) : navigate('/'))
   const leafCategories = (categories.data ?? []).filter((c) => c.leaf)
 
-  if (product.isPending) {
+  if (product.isLoading) {
     return (
       <Container size="md" py="md">
         <Loader />
@@ -192,7 +202,7 @@ function ProductFormPage() {
           <Button variant="subtle" onClick={goBack}>
             ← Lista
           </Button>
-          <Title order={2}>{product.data?.name ?? 'Produkt'}</Title>
+          <Title order={2}>{isNew ? 'Nowy produkt' : (product.data?.name ?? 'Produkt')}</Title>
         </Group>
         <Badge size="lg" color={progress.filled === progress.total ? 'green' : 'orange'} variant="light">
           Kompletność {progress.filled}/{progress.total}

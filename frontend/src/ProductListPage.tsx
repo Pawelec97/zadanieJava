@@ -1,4 +1,4 @@
-import { Alert, Badge, Container, Group, Loader, Pagination, Select, Table, Text, Title } from '@mantine/core'
+import { Alert, Badge, Button, Container, Group, Loader, Pagination, Select, Table, Text, Title } from '@mantine/core'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
@@ -151,7 +151,12 @@ function ProductListPage() {
   return (
     <Container size="xl" py="md">
       <Group justify="space-between" mb="md">
-        <Title order={2}>Katalog produktów</Title>
+        <Group>
+          <Title order={2}>Katalog produktów</Title>
+          <Button size="xs" onClick={() => openPage("/products/new")}>
+            + Nowy produkt
+          </Button>
+        </Group>
         {result && <Text c="dimmed">{numberFormat.format(result.total)} produktów</Text>}
       </Group>
 
