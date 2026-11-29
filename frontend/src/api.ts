@@ -20,6 +20,12 @@ export interface ProductListResult {
   total: number
 }
 
+export interface CategoryOption {
+  id: number
+  fullNamePath: string
+  leaf: boolean
+}
+
 /** Błąd API; dla 400 niesie mapę `errors` z ProblemDetail (parametr/pole → kod). */
 export class ApiError extends Error {
   readonly status: number

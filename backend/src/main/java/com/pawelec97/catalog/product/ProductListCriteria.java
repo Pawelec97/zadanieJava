@@ -8,7 +8,8 @@ import java.util.Set;
  * Kryteria listy produktów (specs/002-product-list/data-model.md „Kryteria listy”).
  * Parsowane z parametrów zapytania HTTP; nieprawidłowe wartości → {@link ListParametersException}.
  */
-public record ProductListCriteria(Search search, Sort sort, Direction direction, int page, int size) {
+public record ProductListCriteria(Search search, Long categoryId, ProductStatus status,
+                                  Sort sort, Direction direction, int page, int size) {
 
     static final Set<Integer> ALLOWED_SIZES = Set.of(25, 50, 100);
     static final int DEFAULT_SIZE = 50;
@@ -93,10 +94,30 @@ public record ProductListCriteria(Search search, Sort sort, Direction direction,
 
         Search search = parseSearch(blankToNull(params.get("q")), errors);
 
+        Long categoryId = null;
+        if (blankToNull(params.get("categoryId")) != null) {
+            int id = parseInt(params.get("categoryId"), 0, "categoryId", errors);
+            if (id >= 1) {
+                categoryId = (long) id;
+            } else if (!errors.containsKey("categoryId")) {
+                errors.put("categoryId", "NOT_FOUND");
+            }
+        }
+
+        ProductStatus status = null;
+        String statusParam = blankToNull(params.get("status"));
+        if (statusParam != null) {
+            try {
+                status = ProductStatus.valueOf(statusParam);
+            } catch (IllegalArgumentException e) {
+                errors.put("status", "NOT_ALLOWED");
+            }
+        }
+
         if (!errors.isEmpty()) {
             throw new ListParametersException(errors);
         }
-        return new ProductListCriteria(search, sort, direction, page, size);
+        return new ProductListCriteria(search, categoryId, status, sort, direction, page, size);
     }
 
     private static Search parseSearch(String q, Map<String, String> errors) {

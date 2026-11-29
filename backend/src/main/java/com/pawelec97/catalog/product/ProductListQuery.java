@@ -5,6 +5,7 @@ import java.math.BigInteger;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -86,7 +87,29 @@ public class ProductListQuery {
             }
         }
 
+        if (criteria.categoryId() != null) {
+            // Poddrzewo przez materialized path (research R4): kategoria i wszystkie jej potomki.
+            // path ma kolację "C" — podzapytanie idzie po indeksie UNIQUE; '/' na końcu ścieżki sprawia,
+            // że '/9/%' nie łapie '/90/'. Ścieżka to same cyfry i '/', więc nie wymaga escapowania.
+            conditions.add("p.category_id IN (SELECT id FROM category WHERE path LIKE :categoryPath)");
+            params.addValue("categoryPath", categoryPath(criteria.categoryId()) + "%");
+        }
+
+        if (criteria.status() != null) {
+            conditions.add("p.status = :status");
+            params.addValue("status", criteria.status().name());
+        }
+
         return conditions.isEmpty() ? "" : " WHERE " + String.join(" AND ", conditions);
+    }
+
+    private String categoryPath(long categoryId) {
+        List<String> paths = jdbc.queryForList("SELECT path FROM category WHERE id = :id",
+                new MapSqlParameterSource("id", categoryId), String.class);
+        if (paths.isEmpty()) {
+            throw new ListParametersException(Map.of("categoryId", "NOT_FOUND"));
+        }
+        return paths.getFirst();
     }
 
     static String escapeLike(String text) {

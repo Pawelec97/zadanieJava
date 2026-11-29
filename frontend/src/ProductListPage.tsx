@@ -2,7 +2,8 @@ import { Alert, Badge, Container, Group, Loader, Pagination, Select, Table, Text
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo } from 'react'
 import { useLocation, useSearchParams } from 'react-router'
-import { ApiError, fetchJson, isBackendStarting, type ProductListResult } from './api'
+import { ApiError, type CategoryOption, fetchJson, isBackendStarting, type ProductListResult } from './api'
+import CategoryStatusFilters from './CategoryStatusFilters'
 import { type ListState, PAGE_SIZES, parseListParams, toSearchParams, updateList } from './listParams'
 import SearchBox from './SearchBox'
 
@@ -51,12 +52,34 @@ function ProductListPage() {
     [setSearchParams, currentQ],
   )
 
+  // Drzewo kategorii się nie zmienia (brak edycji) — pobierane raz na sesję.
+  const categories = useQuery({
+    queryKey: ['categories'],
+    queryFn: ({ signal }) => fetchJson<CategoryOption[]>('/api/categories', signal),
+    staleTime: Infinity,
+  })
+  const categoryUnknown =
+    state.categoryId !== undefined &&
+    categories.data !== undefined &&
+    !categories.data.some((c) => c.id === state.categoryId)
+  const categoryPending = state.categoryId !== undefined && categories.data === undefined
+
+  // Kategoria z linku, której nie ma (FR-014) → pomiń ją z informacją, zamiast błędu 400.
+  useEffect(() => {
+    if (categoryUnknown) {
+      setSearchParams(toSearchParams({ ...state, categoryId: undefined }), {
+        replace: true,
+        state: { warnings: ['Kategoria z linku nie istnieje — pominięto filtr kategorii.'] },
+      })
+    }
+  }, [categoryUnknown, state, setSearchParams])
+
   const apiQuery = toSearchParams(state).toString()
   const query = useQuery({
     queryKey: ['products', apiQuery],
     queryFn: ({ signal }) => fetchJson<ProductListResult>(`/api/products?${apiQuery}`, signal),
     placeholderData: keepPreviousData, // przy zmianie strony tabela nie „mruga”
-    enabled: warnings.length === 0,
+    enabled: warnings.length === 0 && !categoryUnknown && !categoryPending,
   })
 
   const result = query.data
@@ -86,6 +109,13 @@ function ProductListPage() {
           value={state.q}
           onCommit={commitSearch}
           serverError={query.error instanceof ApiError ? describeQueryError(query.error.errors.q) : undefined}
+        />
+        <CategoryStatusFilters
+          categories={categories.data}
+          categoryId={state.categoryId}
+          status={state.status}
+          onCategory={(categoryId) => navigate({ categoryId })}
+          onStatus={(status) => navigate({ status })}
         />
       </Group>
 

@@ -161,6 +161,62 @@ class ProductListQueryIT {
         assertThat(ProductListQuery.nextPrefix("9999999")).isNull();
     }
 
+    // --- US3: kategoria z poddrzewem i status ---
+
+    /**
+     * A (93009) ── A1 (93010, liść)       B (930090, liść) — id B zaczyna się od id A,
+     * więc test sprawdza, że '/93009/%' nie łapie '/930090/'.
+     */
+    private void categoryFixture() {
+        jdbc.update("""
+                INSERT INTO category (id, parent_id, name, path, full_name_path, is_leaf) VALUES
+                  (93009, NULL, 'A', '/93009/', 'A', false),
+                  (93010, 93009, 'A1', '/93009/93010/', 'A > A1', true),
+                  (930090, NULL, 'B', '/930090/', 'B', true)
+                """);
+        insertProductIn(920_201, 93010, "ACTIVE");
+        insertProductIn(920_202, 93010, "DRAFT");
+        insertProductIn(920_203, 930090, "DRAFT");
+    }
+
+    @Test
+    void ancestorCategoryIncludesWholeSubtreeButNotSiblingWithSimilarId() {
+        categoryFixture();
+
+        assertThat(idsFor("categoryId", "93009")).containsExactlyInAnyOrder(920_201L, 920_202L);
+        assertThat(idsFor("categoryId", "93010")).containsExactlyInAnyOrder(920_201L, 920_202L);
+        assertThat(idsFor("categoryId", "930090")).containsExactly(920_203L);
+    }
+
+    @Test
+    void statusCombinesWithCategory() {
+        categoryFixture();
+
+        ProductListResult result = query.find(criteria(Map.of("categoryId", "93009", "status", "DRAFT")));
+
+        assertThat(result.items()).extracting(ProductListItem::id).containsExactly(920_202L);
+        assertThat(result.total()).isEqualTo(1);
+        assertThat(query.find(criteria(Map.of("status", "ACTIVE"))).items())
+                .allSatisfy(item -> assertThat(item.status()).isEqualTo(ProductStatus.ACTIVE));
+    }
+
+    @Test
+    void unknownCategoryAndStatusAreRejected() {
+        assertThatThrownBy(() -> query.find(criteria(Map.of("categoryId", "999999999"))))
+                .isInstanceOf(ListParametersException.class)
+                .satisfies(e -> assertThat(((ListParametersException) e).errors()).containsEntry("categoryId", "NOT_FOUND"));
+        assertThatThrownBy(() -> ProductListCriteria.from(Map.of("status", "SOLD")))
+                .isInstanceOf(ListParametersException.class)
+                .satisfies(e -> assertThat(((ListParametersException) e).errors()).containsEntry("status", "NOT_ALLOWED"));
+    }
+
+    private void insertProductIn(long id, long categoryId, String status) {
+        jdbc.update("""
+                INSERT INTO product (id, ean, name, category_id, status, version, modified_at, required_filled, required_total)
+                VALUES (?, ?, ?, ?, ?, 0, ?::timestamptz, 0, 0)
+                """, id, eanWith("%012d".formatted(id)), "Produkt " + id, categoryId, status, SAME_MOMENT);
+    }
+
     private List<Long> idsFor(String param, String value) {
         return query.find(criteria(Map.of(param, value, "size", "100"))).items().stream()
                 .map(ProductListItem::id).toList();

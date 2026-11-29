@@ -88,10 +88,10 @@ testy `backend/src/test/java/com/pawelec97/catalog/` jako `…/test/`.
 **Goal**: filtr kategorii obejmuje poddrzewo; filtr statusu; łączenie AND.
 **Independent Test**: scenariusze US3 w `ProductListQueryIT`.
 
-- [ ] T016 [US3] `…/catalog/category/CategoryController.java`: `GET /api/categories` (data-model.md „Kategoria do filtra”), jedno zapytanie posortowane po `category.full_name_path`
-- [ ] T017 [US3] W `ProductListCriteria.java` i `ProductListQuery.java`: `categoryId` (istnienie → inaczej `NOT_FOUND`) jako `category_id IN (SELECT id FROM category WHERE path LIKE :path || '%')` (research R4) i `status`
-- [ ] T018 [US3] W `ProductListQueryIT.java`: kategoria pośrednia zwraca produkty z liści pod nią i nie spoza niej, liść tylko swoje, prefiks ścieżki nie łapie „rodzeństwa” (`/9/` vs `/90/`), status + kategoria
-- [ ] T019 [US3] W `ProductListPage.tsx`: wyszukiwalny `Select` kategorii z pełnymi ścieżkami (TanStack Query, `staleTime: Infinity`), `SegmentedControl` statusu (wszystkie/DRAFT/ACTIVE); nieznany `categoryId` z linku → pominięty z ostrzeżeniem
+- [X] T016 [US3] `…/catalog/category/CategoryController.java`: `GET /api/categories` (data-model.md „Kategoria do filtra”), jedno zapytanie posortowane po `category.full_name_path`
+- [X] T017 [US3] W `ProductListCriteria.java` i `ProductListQuery.java`: `categoryId` (istnienie → inaczej `NOT_FOUND`) jako `category_id IN (SELECT id FROM category WHERE path LIKE :path || '%')` (research R4) i `status`
+- [X] T018 [US3] W `ProductListQueryIT.java`: kategoria pośrednia zwraca produkty z liści pod nią i nie spoza niej, liść tylko swoje, prefiks ścieżki nie łapie „rodzeństwa” (`/9/` vs `/90/`), status + kategoria
+- [X] T019 [US3] W `ProductListPage.tsx`: wyszukiwalny `Select` kategorii z pełnymi ścieżkami (TanStack Query, `staleTime: Infinity`), `SegmentedControl` statusu (wszystkie/DRAFT/ACTIVE); nieznany `categoryId` z linku → pominięty z ostrzeżeniem
 
 **Commit**: `feat(list): category subtree and status filters`
 
