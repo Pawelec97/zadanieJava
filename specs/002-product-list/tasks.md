@@ -47,11 +47,11 @@ testy `backend/src/test/java/com/pawelec97/catalog/` jako `…/test/`.
 **Goal**: tabela 6 kolumn, łączna liczba, strony z numerami, domyślnie od ostatnio zmodyfikowanych.
 **Independent Test**: quickstart.md §1; `ProductListQueryIT` — strony bez powtórzeń.
 
-- [ ] T005 [US1] `…/catalog/product/ProductListCriteria.java`: rekord kryteriów wg data-model.md „Kryteria listy” — na tym etapie `sort`, `dir`, `page`, `size` z walidacją (`size` ∈ {25, 50, 100}, `page` ≥ 1) i `ListParametersException` z mapą błędów
-- [ ] T006 [US1] `…/catalog/product/ProductListQuery.java` (`NamedParameterJdbcTemplate`): SQL strony (`product` JOIN `category` po `full_name_path`, `ORDER BY modified_at DESC, id DESC`, `LIMIT/OFFSET`) i osobny `count(*)`; zwraca `ProductListPage(items, page, size, total)` z wierszami wg data-model.md „Wiersz listy”
-- [ ] T007 [US1] `…/catalog/product/ProductListController.java`: `GET /api/products` → kryteria → zapytanie (contracts/api.md)
-- [ ] T008 [US1] Test `…/test/product/ProductListQueryIT.java` na własnych danych (id od 920 000, sprzątanie): przejście przez wszystkie strony daje każdy produkt dokładnie raz, `total` = liczba wierszy, produkty z identycznym `modified_at` w stałej kolejności `id`
-- [ ] T009 [US1] `frontend/src/ProductListPage.tsx`: tabela Mantine (nazwa, EAN, ścieżka, status jako `Badge`, kompletność „7/9”, data `Intl.DateTimeFormat('pl-PL')`), `Pagination` + łączna liczba, komunikat „Brak produktów…”, stan ładowania z 001 („Trwa ładowanie danych…” przy 502/503/504)
+- [X] T005 [US1] `…/catalog/product/ProductListCriteria.java`: rekord kryteriów wg data-model.md „Kryteria listy” — na tym etapie `sort`, `dir`, `page`, `size` z walidacją (`size` ∈ {25, 50, 100}, `page` ≥ 1) i `ListParametersException` z mapą błędów
+- [X] T006 [US1] `…/catalog/product/ProductListQuery.java` (`NamedParameterJdbcTemplate`): SQL strony (`product` JOIN `category` po `full_name_path`, `ORDER BY modified_at DESC, id DESC`, `LIMIT/OFFSET`) i osobny `count(*)`; zwraca `ProductListPage(items, page, size, total)` z wierszami wg data-model.md „Wiersz listy”
+- [X] T007 [US1] `…/catalog/product/ProductListController.java`: `GET /api/products` → kryteria → zapytanie (contracts/api.md)
+- [X] T008 [US1] Test `…/test/product/ProductListQueryIT.java` na własnych danych (id od 920 000, sprzątanie): przejście przez wszystkie strony daje każdy produkt dokładnie raz, `total` = liczba wierszy, produkty z identycznym `modified_at` w stałej kolejności `id`
+- [X] T009 [US1] `frontend/src/ProductListPage.tsx`: tabela Mantine (nazwa, EAN, ścieżka, status jako `Badge`, kompletność „7/9”, data `Intl.DateTimeFormat('pl-PL')`), `Pagination` + łączna liczba, komunikat „Brak produktów…”, stan ładowania z 001 („Trwa ładowanie danych…” przy 502/503/504)
 
 **Commit**: `feat(list): paginated product list api and table`
 

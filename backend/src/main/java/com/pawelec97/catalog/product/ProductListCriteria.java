@@ -1,0 +1,99 @@
+package com.pawelec97.catalog.product;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Kryteria listy produktów (specs/002-product-list/data-model.md „Kryteria listy”).
+ * Parsowane z parametrów zapytania HTTP; nieprawidłowe wartości → {@link ListParametersException}.
+ */
+public record ProductListCriteria(Sort sort, Direction direction, int page, int size) {
+
+    static final Set<Integer> ALLOWED_SIZES = Set.of(25, 50, 100);
+    static final int DEFAULT_SIZE = 50;
+
+    /** Kolumny sortowania z białej listy — do SQL trafia tylko {@link #column}, nigdy tekst z żądania. */
+    public enum Sort {
+        MODIFIED_AT("modifiedAt", "p.modified_at", Direction.DESC),
+        NAME("name", "p.name", Direction.ASC);
+
+        final String param;
+        final String column;
+        final Direction defaultDirection;
+
+        Sort(String param, String column, Direction defaultDirection) {
+            this.param = param;
+            this.column = column;
+            this.defaultDirection = defaultDirection;
+        }
+    }
+
+    public enum Direction {
+        ASC, DESC
+    }
+
+    public int offset() {
+        return (page - 1) * size;
+    }
+
+    public static ProductListCriteria from(Map<String, String> params) {
+        Map<String, String> errors = new LinkedHashMap<>();
+
+        Sort sort = Sort.MODIFIED_AT;
+        String sortParam = blankToNull(params.get("sort"));
+        if (sortParam != null) {
+            sort = null;
+            for (Sort candidate : Sort.values()) {
+                if (candidate.param.equals(sortParam)) {
+                    sort = candidate;
+                }
+            }
+            if (sort == null) {
+                errors.put("sort", "NOT_ALLOWED");
+                sort = Sort.MODIFIED_AT;
+            }
+        }
+
+        Direction direction = sort.defaultDirection;
+        String dirParam = blankToNull(params.get("dir"));
+        if (dirParam != null) {
+            switch (dirParam) {
+                case "asc" -> direction = Direction.ASC;
+                case "desc" -> direction = Direction.DESC;
+                default -> errors.put("dir", "NOT_ALLOWED");
+            }
+        }
+
+        int page = parseInt(params.get("page"), 1, "page", errors);
+        if (page < 1) {
+            errors.put("page", "MIN_1");
+        }
+        int size = parseInt(params.get("size"), DEFAULT_SIZE, "size", errors);
+        if (!ALLOWED_SIZES.contains(size)) {
+            errors.put("size", "NOT_ALLOWED");
+        }
+
+        if (!errors.isEmpty()) {
+            throw new ListParametersException(errors);
+        }
+        return new ProductListCriteria(sort, direction, page, size);
+    }
+
+    private static int parseInt(String raw, int defaultValue, String name, Map<String, String> errors) {
+        String value = blankToNull(raw);
+        if (value == null) {
+            return defaultValue;
+        }
+        try {
+            return Integer.parseInt(value);
+        } catch (NumberFormatException e) {
+            errors.put(name, "NOT_A_NUMBER");
+            return defaultValue;
+        }
+    }
+
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.strip();
+    }
+}
