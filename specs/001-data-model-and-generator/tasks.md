@@ -115,8 +115,8 @@ reguł. Każda porcja kończy się działającą wersją i **propozycją commita
 
 **Independent Test**: `DictionaryServiceIT` (T028).
 
-- [ ] T027 [US4] `…/catalog/dictionary/DictionaryService.java`: `addValue(dictionaryId, rawValue)` → `INSERT … ON CONFLICT (dictionary_id, normalized_value) DO NOTHING` + `SELECT` istniejącej; zachowanie pierwszej postaci `dictionary_value.value` (FR-007, FR-008)
-- [ ] T028 [US4] Test integracyjny `…/test/dictionary/DictionaryServiceIT.java`: warianty wielkości liter/spacji → ta sama pozycja; wartość widoczna dla dwóch atrybutów tego słownika; dwa wątki dodają naraz → dokładnie jedna pozycja
+- [X] T027 [US4] `…/catalog/dictionary/DictionaryService.java`: `addValue(dictionaryId, rawValue)` → `INSERT … ON CONFLICT (dictionary_id, normalized_value) DO NOTHING` + `SELECT` istniejącej; zachowanie pierwszej postaci `dictionary_value.value` (FR-007, FR-008)
+- [X] T028 [US4] Test integracyjny `…/test/dictionary/DictionaryServiceIT.java`: warianty wielkości liter/spacji → ta sama pozycja; wartość widoczna dla dwóch atrybutów tego słownika; dwa wątki dodają naraz → dokładnie jedna pozycja
 
 **Commit**: `feat(dictionary): duplicate-safe value insert with normalization`
 
