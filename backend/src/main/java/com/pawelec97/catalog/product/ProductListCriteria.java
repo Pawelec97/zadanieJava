@@ -8,10 +8,27 @@ import java.util.Set;
  * Kryteria listy produktów (specs/002-product-list/data-model.md „Kryteria listy”).
  * Parsowane z parametrów zapytania HTTP; nieprawidłowe wartości → {@link ListParametersException}.
  */
-public record ProductListCriteria(Sort sort, Direction direction, int page, int size) {
+public record ProductListCriteria(Search search, Sort sort, Direction direction, int page, int size) {
 
     static final Set<Integer> ALLOWED_SIZES = Set.of(25, 50, 100);
     static final int DEFAULT_SIZE = 50;
+    static final int MIN_NAME_QUERY = 3;
+    static final int EAN_PREFIX_MIN = 7;
+
+    /**
+     * Fraza po interpretacji (Clarifications Q1–Q2): 13 cyfr → EAN dokładnie, 7–12 cyfr → prefiks EAN,
+     * inaczej fragment nazwy (≥ 3 znaki).
+     */
+    public sealed interface Search {
+        record Name(String fragment) implements Search {
+        }
+
+        record EanExact(String ean) implements Search {
+        }
+
+        record EanPrefix(String prefix) implements Search {
+        }
+    }
 
     /** Kolumny sortowania z białej listy — do SQL trafia tylko {@link #column}, nigdy tekst z żądania. */
     public enum Sort {
@@ -74,10 +91,35 @@ public record ProductListCriteria(Sort sort, Direction direction, int page, int 
             errors.put("size", "NOT_ALLOWED");
         }
 
+        Search search = parseSearch(blankToNull(params.get("q")), errors);
+
         if (!errors.isEmpty()) {
             throw new ListParametersException(errors);
         }
-        return new ProductListCriteria(sort, direction, page, size);
+        return new ProductListCriteria(search, sort, direction, page, size);
+    }
+
+    private static Search parseSearch(String q, Map<String, String> errors) {
+        if (q == null) {
+            return null;
+        }
+        if (q.chars().allMatch(c -> c >= '0' && c <= '9')) {
+            if (q.length() > 13) {
+                errors.put("q", "EAN_TOO_LONG");
+                return null;
+            }
+            if (q.length() == 13) {
+                return new Search.EanExact(q);
+            }
+            if (q.length() >= EAN_PREFIX_MIN) {
+                return new Search.EanPrefix(q);
+            }
+        }
+        if (q.codePointCount(0, q.length()) < MIN_NAME_QUERY) {
+            errors.put("q", "MIN_LENGTH_3");
+            return null;
+        }
+        return new Search.Name(q);
     }
 
     private static int parseInt(String raw, int defaultValue, String name, Map<String, String> errors) {

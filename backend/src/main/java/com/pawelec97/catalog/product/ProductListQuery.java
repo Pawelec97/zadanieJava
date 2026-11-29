@@ -1,6 +1,9 @@
 package com.pawelec97.catalog.product;
 
+import com.pawelec97.catalog.product.ProductListCriteria.Search;
+import java.math.BigInteger;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
@@ -55,9 +58,48 @@ public class ProductListQuery {
         return new ProductListResult(items, criteria.page(), criteria.size(), total == null ? 0 : total);
     }
 
-    /** Warunki filtrów — kolejne historie (US2–US4) dopisują tu swoje predykaty. */
+    /** Warunki filtrów łączone przez AND (FR-010); każdy filtr dodaje predykat i swoje parametry. */
     private String where(ProductListCriteria criteria, MapSqlParameterSource params) {
-        return "";
+        List<String> conditions = new ArrayList<>();
+
+        switch (criteria.search()) {
+            case null -> { }
+            case Search.Name name -> {
+                // Fragment w dowolnym miejscu (research R2): ILIKE + indeks GIN pg_trgm.
+                // Znaki specjalne LIKE we frazie (%, _, \) traktujemy dosłownie.
+                conditions.add("p.name ILIKE :namePattern ESCAPE '\\'");
+                params.addValue("namePattern", "%" + escapeLike(name.fragment()) + "%");
+            }
+            case Search.EanExact ean -> {
+                conditions.add("p.ean = :ean");
+                params.addValue("ean", ean.ean());
+            }
+            case Search.EanPrefix prefix -> {
+                // Prefiks jako zakres po indeksie UNIQUE (research R3): LIKE przy kolacji en_US go nie użyje.
+                conditions.add("p.ean >= :eanFrom");
+                params.addValue("eanFrom", prefix.prefix());
+                String upper = nextPrefix(prefix.prefix());
+                if (upper != null) {
+                    conditions.add("p.ean < :eanTo");
+                    params.addValue("eanTo", upper);
+                }
+            }
+        }
+
+        return conditions.isEmpty() ? "" : " WHERE " + String.join(" AND ", conditions);
+    }
+
+    static String escapeLike(String text) {
+        return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+    }
+
+    /** Najmniejszy ciąg cyfr tej samej długości większy od prefiksu („5901299” → „5901300”); same 9 → brak. */
+    static String nextPrefix(String digits) {
+        String next = new BigInteger(digits).add(BigInteger.ONE).toString();
+        if (next.length() > digits.length()) {
+            return null;
+        }
+        return "0".repeat(digits.length() - next.length()) + next;
     }
 
     public record ProductListItem(long id, String name, String ean, String categoryPath, ProductStatus status,

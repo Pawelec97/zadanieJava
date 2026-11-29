@@ -1,9 +1,19 @@
 import { Alert, Badge, Container, Group, Loader, Pagination, Select, Table, Text, Title } from '@mantine/core'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { useEffect, useMemo } from 'react'
+import { useCallback, useEffect, useMemo } from 'react'
 import { useLocation, useSearchParams } from 'react-router'
-import { fetchJson, isBackendStarting, type ProductListResult } from './api'
+import { ApiError, fetchJson, isBackendStarting, type ProductListResult } from './api'
 import { type ListState, PAGE_SIZES, parseListParams, toSearchParams, updateList } from './listParams'
+import SearchBox from './SearchBox'
+
+const QUERY_ERRORS: Record<string, string> = {
+  MIN_LENGTH_3: 'Wpisz co najmniej 3 znaki.',
+  EAN_TOO_LONG: 'EAN ma 13 cyfr.',
+}
+
+function describeQueryError(code: string | undefined): string | undefined {
+  return code ? (QUERY_ERRORS[code] ?? 'Nieprawidłowa fraza.') : undefined
+}
 
 const dateFormat = new Intl.DateTimeFormat('pl-PL', { dateStyle: 'short', timeStyle: 'short' })
 const numberFormat = new Intl.NumberFormat('pl-PL')
@@ -29,6 +39,17 @@ function ProductListPage() {
   /** Zmiana stanu listy; `replace` dla zmian „w trakcie” (np. wpisywanie frazy — FR-015). */
   const navigate = (patch: Partial<ListState>, replace = false) =>
     setSearchParams(toSearchParams(updateList(state, patch)), { replace })
+
+  // Stabilna referencja — SearchBox woła ją z efektu. Rozpoczęcie i wyczyszczenie wyszukiwania to nowy
+  // wpis w historii („wstecz” wraca do widoku sprzed wyszukiwania); poprawianie frazy go podmienia (FR-015).
+  const currentQ = state.q
+  const commitSearch = useCallback(
+    (q: string | undefined) =>
+      setSearchParams((current) => toSearchParams(updateList(parseListParams(current).state, { q })), {
+        replace: currentQ !== undefined && q !== undefined,
+      }),
+    [setSearchParams, currentQ],
+  )
 
   const apiQuery = toSearchParams(state).toString()
   const query = useQuery({
@@ -58,6 +79,14 @@ function ProductListPage() {
       <Group justify="space-between" mb="md">
         <Title order={2}>Katalog produktów</Title>
         {result && <Text c="dimmed">{numberFormat.format(result.total)} produktów</Text>}
+      </Group>
+
+      <Group align="flex-start" mb="md">
+        <SearchBox
+          value={state.q}
+          onCommit={commitSearch}
+          serverError={query.error instanceof ApiError ? describeQueryError(query.error.errors.q) : undefined}
+        />
       </Group>
 
       {shownWarnings.length > 0 && (

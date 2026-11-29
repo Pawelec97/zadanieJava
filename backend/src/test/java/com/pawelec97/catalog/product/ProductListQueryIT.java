@@ -91,15 +91,113 @@ class ProductListQueryIT {
                         Map.entry("page", "MIN_1"), Map.entry("size", "NOT_ALLOWED"), Map.entry("sort", "NOT_ALLOWED")));
     }
 
+    // --- US2: fraza nazwy, EAN, prefiks EAN ---
+
+    @Test
+    void nameFragmentMatchesAnywhereIgnoringCase() {
+        insertProduct(920_101, "Harry i kamień", SAME_MOMENT);
+        insertProduct(920_102, "Kamień milowy", SAME_MOMENT);
+
+        assertThat(idsFor("q", "kamień")).contains(920_101L, 920_102L);
+        assertThat(idsFor("q", "HARRY")).contains(920_101L).doesNotContain(920_102L);
+        assertThat(idsFor("q", "amie")).contains(920_101L, 920_102L);   // fragment w środku słowa
+        assertThat(namesFor("q", "amie")).allSatisfy(name -> assertThat(name.toLowerCase()).contains("amie"));
+    }
+
+    @Test
+    void likeWildcardsInPhraseAreTakenLiterally() {
+        insertProduct(920_111, "Bawełna 100% organiczna", SAME_MOMENT);
+        insertProduct(920_112, "Bawełna 1000 sztuk", SAME_MOMENT);
+        insertProduct(920_113, "Under_score", SAME_MOMENT);
+        insertProduct(920_114, "UnderXscore", SAME_MOMENT);
+
+        assertThat(idsFor("q", "100%")).contains(920_111L).doesNotContain(920_112L);
+        assertThat(idsFor("q", "r_s")).contains(920_113L).doesNotContain(920_114L);
+    }
+
+    @Test
+    void thirteenDigitsFindExactEan() {
+        String ean = insertProduct(920_121, "Po EAN-ie", SAME_MOMENT);
+
+        ProductListResult result = query.find(criteria(Map.of("q", ean)));
+
+        assertThat(result.items()).extracting(ProductListItem::id).containsExactly(920_121L);
+        assertThat(result.total()).isEqualTo(1);
+    }
+
+    @Test
+    void sevenToTwelveDigitsFindEanPrefixIncludingNinesCarry() {
+        insertProductWithEan(920_131, "Prefiks wewnątrz", eanWith("499999912345"));
+        insertProductWithEan(920_132, "Prefiks na granicy", eanWith("500000000001"));
+
+        assertThat(eansFor("q", "4999999")).contains(eanWith("499999912345"))
+                .allSatisfy(e -> assertThat(e).startsWith("4999999"))
+                .doesNotContain(eanWith("500000000001"));
+        assertThat(eansFor("q", "5000000")).contains(eanWith("500000000001"))
+                .allSatisfy(e -> assertThat(e).startsWith("5000000"));
+    }
+
+    @Test
+    void shortDigitStringsAreSearchedAsNameFragment() {
+        insertProduct(920_141, "Model 12345 Pro", SAME_MOMENT);
+
+        assertThat(idsFor("q", "12345")).contains(920_141L);
+    }
+
+    @Test
+    void invalidPhrasesAreRejected() {
+        assertThatThrownBy(() -> ProductListCriteria.from(Map.of("q", "ab")))
+                .isInstanceOf(ListParametersException.class)
+                .satisfies(e -> assertThat(((ListParametersException) e).errors()).containsEntry("q", "MIN_LENGTH_3"));
+        assertThatThrownBy(() -> ProductListCriteria.from(Map.of("q", "59012341234570")))
+                .isInstanceOf(ListParametersException.class)
+                .satisfies(e -> assertThat(((ListParametersException) e).errors()).containsEntry("q", "EAN_TOO_LONG"));
+    }
+
+    @Test
+    void nextPrefixCarriesAndStopsAtAllNines() {
+        assertThat(ProductListQuery.nextPrefix("5901234")).isEqualTo("5901235");
+        assertThat(ProductListQuery.nextPrefix("0019999")).isEqualTo("0020000");
+        assertThat(ProductListQuery.nextPrefix("9999999")).isNull();
+    }
+
+    private List<Long> idsFor(String param, String value) {
+        return query.find(criteria(Map.of(param, value, "size", "100"))).items().stream()
+                .map(ProductListItem::id).toList();
+    }
+
+    private List<String> namesFor(String param, String value) {
+        return query.find(criteria(Map.of(param, value, "size", "100"))).items().stream()
+                .map(ProductListItem::name).toList();
+    }
+
+    private List<String> eansFor(String param, String value) {
+        return query.find(criteria(Map.of(param, value, "size", "100"))).items().stream()
+                .map(ProductListItem::ean).toList();
+    }
+
+    private static String eanWith(String first12) {
+        return first12 + Ean13.checkDigit(first12);
+    }
+
+    private void insertProductWithEan(long id, String name, String ean) {
+        jdbc.update("""
+                INSERT INTO product (id, ean, name, category_id, status, version, modified_at, required_filled, required_total)
+                VALUES (?, ?, ?, ?, 'DRAFT', 0, ?::timestamptz, 0, 0)
+                """, id, ean, name, leafId, SAME_MOMENT);
+    }
+
     private ProductListCriteria criteria(Map<String, String> params) {
         return ProductListCriteria.from(new HashMap<>(params));
     }
 
-    private void insertProduct(long id, String name, String modifiedAt) {
-        String first12 = "%012d".formatted(id);
+    /** @return EAN wstawionego produktu (z id, z zerami wiodącymi) */
+    private String insertProduct(long id, String name, String modifiedAt) {
+        String ean = eanWith("%012d".formatted(id));
         jdbc.update("""
                 INSERT INTO product (id, ean, name, category_id, status, version, modified_at, required_filled, required_total)
                 VALUES (?, ?, ?, ?, 'DRAFT', 0, ?::timestamptz, 0, 0)
-                """, id, first12 + Ean13.checkDigit(first12), name, leafId, modifiedAt);
+                """, id, ean, name, leafId, modifiedAt);
+        return ean;
     }
 }

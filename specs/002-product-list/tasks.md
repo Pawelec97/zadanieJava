@@ -75,9 +75,9 @@ testy `backend/src/test/java/com/pawelec97/catalog/` jako `…/test/`.
 **Goal**: fraza w dowolnym miejscu nazwy (≥ 3 znaki), EAN dokładny (13 cyfr), prefiks EAN (7–12).
 **Independent Test**: scenariusze US2 w `ProductListQueryIT`.
 
-- [ ] T013 [US2] W `ProductListCriteria.java` i `ProductListQuery.java`: parametr `q` wg data-model.md „Kryteria listy” (`q`) i research R2–R3 — `ILIKE` z escapowaniem `%`, `_`, `\`; 13 cyfr → `ean =`; 7–12 cyfr → zakres `[prefiks, prefiks+1)`; < 3 znaki → `MIN_LENGTH_3`; > 13 cyfr → `EAN_TOO_LONG`
-- [ ] T014 [US2] W `ProductListQueryIT.java`: fragment w środku słowa, wielkość liter, `%`/`_` we frazie traktowane dosłownie, EAN dokładny, prefiks 7 cyfr (w tym z cyfrą 9 na końcu prefiksu), 5 cyfr jako fraza nazwy
-- [ ] T015 [US2] W `ProductListPage.tsx`: pole wyszukiwania, debounce ~300 ms, zapis do URL przez `replace` (FR-015), podpowiedź przy 1–2 znakach
+- [X] T013 [US2] W `ProductListCriteria.java` i `ProductListQuery.java`: parametr `q` wg data-model.md „Kryteria listy” (`q`) i research R2–R3 — `ILIKE` z escapowaniem `%`, `_`, `\`; 13 cyfr → `ean =`; 7–12 cyfr → zakres `[prefiks, prefiks+1)`; < 3 znaki → `MIN_LENGTH_3`; > 13 cyfr → `EAN_TOO_LONG`
+- [X] T014 [US2] W `ProductListQueryIT.java`: fragment w środku słowa, wielkość liter, `%`/`_` we frazie traktowane dosłownie, EAN dokładny, prefiks 7 cyfr (w tym z cyfrą 9 na końcu prefiksu), 5 cyfr jako fraza nazwy
+- [X] T015 [US2] W `ProductListPage.tsx`: pole wyszukiwania, debounce ~300 ms, zapis do URL przez `replace` (FR-015), podpowiedź przy 1–2 znakach
 
 **Commit**: `feat(list): name fragment and ean search`
 
