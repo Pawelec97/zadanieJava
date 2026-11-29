@@ -1,0 +1,21 @@
+# Wartości domyślne pod lokalne uruchomienie (IntelliJ + baza z docker compose).
+# W kontenerze nadpisywane zmiennymi SPRING_DATASOURCE_* z docker-compose.yml.
+spring:
+  application:
+    name: catalog
+  datasource:
+    url: jdbc:postgresql://localhost:5432/catalog
+    username: catalog
+    password: catalog
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate   # schemat należy do Flyway, Hibernate tylko sprawdza
+
+# Wszystko, co wystawia backend, jest pod /api — front i nginx mają jedną regułę proxy.
+management:
+  endpoints:
+    web:
+      base-path: /api/actuator
+      exposure:
+        include: health
