@@ -24,8 +24,8 @@ backendu — różnią się danymi testu), potem historie w kolejności prioryte
 
 ## Phase 1: Setup
 
-- [ ] T001 Migracja `backend/src/main/resources/db/migration/V5__bulk_jobs.sql`: `bulk_job_seq`, `bulk_job` (data-model.md `bulk_job.status`, `bulk_job.selection`, CHECK „dokładnie jedna wartość przy `bulk_job.clear_value = false`, żadna przy `true`”, CHECK `bulk_job.processed`, FK `bulk_job.attribute_id`, `bulk_job.dict_value_id`), `bulk_job_item` (PK, FK z `ON DELETE CASCADE`, `bulk_job_item.result`, `bulk_job_item.reason` — data-model.md), indeks `(job_id, result, reason)`
-- [ ] T002 [P] Właściwość `catalog.bulk.poller.enabled` (domyślnie `true`, w testach `false`) i `@EnableScheduling` w `…/catalog/CatalogApplication.java` (research R3)
+- [X] T001 Migracja `backend/src/main/resources/db/migration/V5__bulk_jobs.sql`: `bulk_job_seq`, `bulk_job` (data-model.md `bulk_job.status`, `bulk_job.selection`, CHECK „dokładnie jedna wartość przy `bulk_job.clear_value = false`, żadna przy `true`”, CHECK `bulk_job.processed`, FK `bulk_job.attribute_id`, `bulk_job.dict_value_id`), `bulk_job_item` (PK, FK z `ON DELETE CASCADE`, `bulk_job_item.result`, `bulk_job_item.reason` — data-model.md), indeks `(job_id, result, reason)`
+- [X] T002 [P] Właściwość `catalog.bulk.poller.enabled` (domyślnie `true`, w testach `false`) i `@EnableScheduling` w `…/catalog/CatalogApplication.java` (research R3)
 
 **Commit**: `feat(bulk): bulk job tables`
 

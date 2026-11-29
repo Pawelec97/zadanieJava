@@ -6,3 +6,5 @@ catalog:
     categories: 60
     attributes: 60
     dictionary-values: 500
+  bulk:
+    poller-enabled: false # testy wołają BulkJobWorker.runOnce() wprost — deterministycznie

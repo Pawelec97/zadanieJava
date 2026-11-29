@@ -25,6 +25,8 @@ catalog:
     attributes: 300
     dictionary-values: 50000
     avg-values-per-product: 20
+  bulk:
+    poller-enabled: true  # poller zmiany masowej (spec 004, research R3)
 
 # Wszystko, co wystawia backend, jest pod /api — front i nginx mają jedną regułę proxy.
 management:
