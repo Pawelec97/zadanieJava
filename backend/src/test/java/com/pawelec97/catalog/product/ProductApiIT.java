@@ -1,0 +1,207 @@
+package com.pawelec97.catalog.product;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.pawelec97.catalog.TestcontainersConfiguration;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+
+/**
+ * API formularza produktu (spec 003, contracts/api.md) przez HTTP. Bez transakcji testowej — zapisy są
+ * prawdziwie zatwierdzane (potrzebne m.in. do testu wyścigu); dane od id 950 000 sprzątane po każdym teście.
+ *
+ * <pre>
+ * Root (950001)                  AUTHOR_F tekst, wymagany;  COLOR_F tak/nie, opcjonalny
+ * ├── LeafA (950002, liść)       PAGES_F liczba, wymagany;  PUB_F słownik, opcjonalny
+ * └── LeafB (950003, liść)       SERIES_F tekst, wymagany
+ * </pre>
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+@Import(TestcontainersConfiguration.class)
+class ProductApiIT {
+
+    static final long LEAF_A = 950_002;
+    static final long LEAF_B = 950_003;
+    static final String EAN = "5901234123457";
+
+    @Autowired
+    MockMvc mvc;
+
+    @Autowired
+    JdbcTemplate jdbc;
+
+    @Autowired
+    ObjectMapper json;
+
+    @BeforeEach
+    void fixture() {
+        cleanup();
+        jdbc.update("INSERT INTO dictionary (id, name) VALUES (950001, 'Wydawcy API')");
+        jdbc.update("INSERT INTO dictionary_value (id, dictionary_id, value, normalized_value) VALUES (950001, 950001, 'Znak', 'znak')");
+        jdbc.update("""
+                INSERT INTO category (id, parent_id, name, path, full_name_path, is_leaf) VALUES
+                  (950001, NULL, 'Root', '/950001/', 'Root', false),
+                  (950002, 950001, 'LeafA', '/950001/950002/', 'Root > LeafA', true),
+                  (950003, 950001, 'LeafB', '/950001/950003/', 'Root > LeafB', true)
+                """);
+        jdbc.update("""
+                INSERT INTO attribute (id, code, name, type, multi_value, dictionary_id) VALUES
+                  (950001, 'AUTHOR_F', 'Autor', 'TEXT', true, NULL),
+                  (950002, 'PAGES_F', 'Liczba stron', 'NUMBER', false, NULL),
+                  (950003, 'PUB_F', 'Wydawnictwo', 'DICTIONARY', false, 950001),
+                  (950004, 'SERIES_F', 'Seria', 'TEXT', false, NULL),
+                  (950005, 'COLOR_F', 'Kolorowa', 'BOOLEAN', false, NULL)
+                """);
+        jdbc.update("""
+                INSERT INTO category_attribute (category_id, attribute_id, required) VALUES
+                  (950001, 950001, true), (950001, 950005, false),
+                  (950002, 950002, true), (950002, 950003, false),
+                  (950003, 950004, true)
+                """);
+    }
+
+    @AfterEach
+    void cleanup() {
+        jdbc.update("DELETE FROM product WHERE category_id BETWEEN 950000 AND 950999 OR ean = ?", EAN);
+        jdbc.update("DELETE FROM category_attribute WHERE category_id BETWEEN 950000 AND 950999");
+        jdbc.update("DELETE FROM attribute WHERE id BETWEEN 950000 AND 950999");
+        jdbc.update("DELETE FROM category WHERE id BETWEEN 950000 AND 950999");
+        jdbc.update("DELETE FROM dictionary_value WHERE dictionary_id BETWEEN 950000 AND 950999");
+        jdbc.update("DELETE FROM dictionary WHERE id BETWEEN 950000 AND 950999");
+    }
+
+    // --- Fundamenty: odczyt, utworzenie, edycja, błędy ---
+
+    @Test
+    void createsProductAndReadsItBackWithLabelsAndDecimalText() throws Exception {
+        JsonNode created = body(create(draftLeafA()).andExpect(status().isCreated()));
+
+        JsonNode read = body(mvc.perform(get("/api/products/" + created.get("id").asLong())).andExpect(status().isOk()));
+        assertThat(read.get("version").asLong()).isZero();
+        assertThat(read.get("categoryPath").asText()).isEqualTo("Root > LeafA");
+        assertThat(read.get("requiredFilled").asInt()).isEqualTo(2);
+        assertThat(read.get("requiredTotal").asInt()).isEqualTo(2);
+        assertThat(valuesOf(read, 950_002).get(0).get("number").asText()).isEqualTo("12.5");   // "12.50" → "12.5"
+        assertThat(valuesOf(read, 950_003).get(0).get("label").asText()).isEqualTo("Znak");
+        assertThat(valuesOf(read, 950_005).get(0).get("bool").asBoolean()).isFalse();
+        assertThat(valuesOf(read, 950_001)).hasSize(2);   // wielowartościowy
+    }
+
+    @Test
+    void updateWithCurrentVersionBumpsVersion() throws Exception {
+        JsonNode created = body(create(draftLeafA()));
+        long id = created.get("id").asLong();
+
+        JsonNode updated = body(update(id, """
+                {"version": 0, "ean": "%s", "name": "Po edycji", "categoryId": %d, "status": "ACTIVE",
+                 "attributes": {"950001": [{"text": "Kowalski"}], "950002": [{"number": "100"}]}}
+                """.formatted(EAN, LEAF_A)).andExpect(status().isOk()));
+
+        assertThat(updated.get("version").asLong()).isEqualTo(1);
+        assertThat(updated.get("name").asText()).isEqualTo("Po edycji");
+        assertThat(updated.get("status").asText()).isEqualTo("ACTIVE");
+    }
+
+    @Test
+    void rejectsInvalidSaveWithPerFieldErrors() throws Exception {
+        create("""
+                {"ean": "5901234123458", "name": "", "categoryId": %d, "status": "ACTIVE",
+                 "attributes": {"950001": [{"text": "Kowalski"}]}}
+                """.formatted(LEAF_A))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.ean").value("INVALID"))
+                .andExpect(jsonPath("$.errors.name").value("REQUIRED"))
+                .andExpect(jsonPath("$.errors['attributes.PAGES_F']").value("REQUIRED_FOR_ACTIVE"));
+    }
+
+    @Test
+    void rejectsDuplicateEan() throws Exception {
+        create(draftLeafA()).andExpect(status().isCreated());
+
+        create(draftLeafA())
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.ean").value("DUPLICATE"));
+    }
+
+    @Test
+    void staleVersionIsConflict() throws Exception {
+        long id = body(create(draftLeafA())).get("id").asLong();
+        update(id, saveJson(0, "Pierwsza zmiana")).andExpect(status().isOk());
+
+        update(id, saveJson(0, "Druga zmiana na starej wersji"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.title").value("Conflict"));
+
+        JsonNode current = body(mvc.perform(get("/api/products/" + id)));
+        assertThat(current.get("name").asText()).isEqualTo("Pierwsza zmiana");
+    }
+
+    @Test
+    void unknownProductIsNotFound() throws Exception {
+        mvc.perform(get("/api/products/999999999")).andExpect(status().isNotFound());
+        update(999_999_999, saveJson(0, "x")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void categoryAttributesListRequiredFirstThenByName() throws Exception {
+        JsonNode fields = body(mvc.perform(get("/api/categories/" + LEAF_A + "/attributes")).andExpect(status().isOk()));
+
+        assertThat(fields.findValuesAsText("code")).containsExactly("AUTHOR_F", "PAGES_F", "COLOR_F", "PUB_F");
+        mvc.perform(get("/api/categories/999999999/attributes")).andExpect(status().isNotFound());
+    }
+
+    // --- pomocnicze ---
+
+    private String draftLeafA() {
+        return """
+                {"ean": "%s", "name": "Książka", "categoryId": %d, "status": "DRAFT",
+                 "attributes": {"950001": [{"text": "Kowalski"}, {"text": "Nowak"}], "950002": [{"number": "12.50"}],
+                                "950003": [{"dictValueId": 950001}], "950005": [{"bool": false}]}}
+                """.formatted(EAN, LEAF_A);
+    }
+
+    private String saveJson(long version, String name) {
+        return """
+                {"version": %d, "ean": "%s", "name": "%s", "categoryId": %d, "status": "DRAFT",
+                 "attributes": {"950001": [{"text": "Kowalski"}]}}
+                """.formatted(version, EAN, name, LEAF_A);
+    }
+
+    private ResultActions create(String body) throws Exception {
+        return mvc.perform(post("/api/products").contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    private ResultActions update(long id, String body) throws Exception {
+        return mvc.perform(put("/api/products/" + id).contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    private JsonNode body(ResultActions result) throws Exception {
+        return json.readTree(result.andReturn().getResponse().getContentAsString());
+    }
+
+    private static JsonNode valuesOf(JsonNode product, long attributeId) {
+        for (JsonNode attribute : product.get("attributes")) {
+            if (attribute.get("attributeId").asLong() == attributeId) {
+                return attribute.get("values");
+            }
+        }
+        throw new AssertionError("No values for attribute " + attributeId);
+    }
+}

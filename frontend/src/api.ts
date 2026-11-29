@@ -38,6 +38,76 @@ export interface ValueOption {
   value: string
 }
 
+// --- Formularz produktu (specs/003-product-form/contracts/api.md) ---
+
+export type AttributeType = 'TEXT' | 'NUMBER' | 'BOOLEAN' | 'DICTIONARY'
+
+/** Pole formularza = atrybut obowiązujący w kategorii (z odziedziczonymi). */
+export interface AttributeFieldDef {
+  attributeId: number
+  code: string
+  name: string
+  type: AttributeType
+  multiValue: boolean
+  required: boolean
+  dictionaryId: number | null
+}
+
+/** Jedna wartość w JSON: ustawione jedno pole; `label` tylko w odczycie (etykieta wartości słownika). */
+export interface ValueJson {
+  text?: string
+  number?: string
+  bool?: boolean
+  dictValueId?: number
+  label?: string
+}
+
+export interface ProductDetails {
+  id: number
+  ean: string
+  name: string
+  status: ProductStatus
+  version: number
+  categoryId: number
+  categoryPath: string
+  requiredFilled: number
+  requiredTotal: number
+  modifiedAt: string
+  attributes: { attributeId: number; values: ValueJson[] }[]
+}
+
+export interface ProductSaveRequest {
+  version?: number
+  ean: string
+  name: string
+  categoryId: number
+  status: ProductStatus
+  attributes: Record<string, ValueJson[]>
+}
+
+export interface DictionaryValueAdded {
+  id: number
+  value: string
+  created: boolean
+}
+
+export async function sendJson<T>(url: string, method: 'POST' | 'PUT', body: unknown): Promise<T> {
+  const response = await fetch(url, {
+    method,
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify(body),
+  })
+  if (!response.ok) {
+    let errors: Record<string, string> = {}
+    if (response.headers.get('content-type')?.includes('json')) {
+      const problem = await response.json().catch(() => ({}))
+      errors = problem.errors ?? {}
+    }
+    throw new ApiError(response.status, errors)
+  }
+  return response.json() as Promise<T>
+}
+
 /** Błąd API; dla 400 niesie mapę `errors` z ProblemDetail (parametr/pole → kod). */
 export class ApiError extends Error {
   readonly status: number

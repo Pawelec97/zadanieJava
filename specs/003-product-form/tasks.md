@@ -23,8 +23,8 @@ w kolejności priorytetów; `ProductFormPage` rośnie historia po historii (sekw
 
 ## Phase 1: Setup
 
-- [ ] T001 [P] Zależności frontu w `frontend/package.json`: `react-hook-form`, `zod`, `@hookform/resolvers`
-- [ ] T002 [P] `frontend/src/main.tsx`: przejście z `BrowserRouter` na `createBrowserRouter` (research R9) — trasy `/` (lista), `/products/new`, `/products/:id` (na razie szkielet `ProductFormPage`); lista działa bez zmian
+- [X] T001 [P] Zależności frontu w `frontend/package.json`: `react-hook-form`, `zod`, `@hookform/resolvers`
+- [X] T002 [P] `frontend/src/main.tsx`: przejście z `BrowserRouter` na `createBrowserRouter` (research R9) — trasy `/` (lista), `/products/new`, `/products/:id` (na razie szkielet `ProductFormPage`); lista działa bez zmian
 
 **Commit**: `chore(form): form libraries and data router`
 
@@ -32,13 +32,13 @@ w kolejności priorytetów; `ProductFormPage` rośnie historia po historii (sekw
 
 ## Phase 2: Foundational — API formularza i reguły frontu
 
-- [ ] T003 W `…/catalog/ApiExceptionHandler.java`: `ObjectOptimisticLockingFailureException` → `409` ProblemDetail (contracts/api.md), `ResponseStatusException` 404 → ProblemDetail
-- [ ] T004 [P] W `…/catalog/category/EffectiveAttributesQuery.java`: nazwa atrybutu i kolejność pól (wymagane, potem opcjonalne, po nazwie — data-model.md „Definicja pola”); `GET /api/categories/{id}/attributes` w `…/catalog/category/CategoryController.java` (404 dla nieistniejącej)
-- [ ] T005 [P] `…/catalog/product/ProductDetailsQuery.java`: odczyt produktu (JOIN kategoria) i wartości z etykietami słownika — 2 zapytania (research R3, data-model.md „Produkt do formularza”; liczby jako tekst dziesiętny)
-- [ ] T006 `…/catalog/product/ProductController.java`: `GET /api/products/{id}` (404), `POST /api/products` (201), `PUT /api/products/{id}` (200, `version` w treści — D1) → `ProductService.save`; mapowanie `ProductSaveRequest` ↔ `ProductCommand` (data-model.md „Żądanie zapisu”), odpowiedź = `ProductDetails` po zapisie
-- [ ] T007 Test `…/test/product/ProductApiIT.java` (MockMvc, własne dane od id 950 000): odczyt z etykietami słownika i liczbą jako tekst; utworzenie i edycja; `400` z `errors` per pole (ACTIVE bez kompletu, zły EAN, duplikat EAN); `409` przy nieaktualnej wersji z treścią ProblemDetail; `404` dla nieistniejącego produktu
-- [ ] T008 [P] `frontend/src/productForm.ts`: `isFilled` i kompletność (ta sama reguła co `AttributeValueRules`), `parseDecimal` (przecinek/kropka, ≤ 4 miejsca, ≤ 15 cyfr części całkowitej), `buildPayload` (tylko atrybuty bieżącej kategorii, bez pustych wartości, liczby jako tekst), `removedOnCategoryChange` (data-model.md „Podgląd zmiany kategorii”) + typy z contracts/api.md w `frontend/src/api.ts`
-- [ ] T009 [P] Test `frontend/src/productForm.test.ts`: przypadki `isFilled` jak w `AttributeValueRulesTest` (w tym U+00A0), kompletność z wymaganymi/opcjonalnymi, liczby („12,5”, „1,23456”, „abc”, 16 cyfr), payload pomija atrybuty spoza kategorii i puste, lista usuwanych wartości
+- [X] T003 W `…/catalog/ApiExceptionHandler.java`: `ObjectOptimisticLockingFailureException` → `409` ProblemDetail (contracts/api.md), `ResponseStatusException` 404 → ProblemDetail
+- [X] T004 [P] W `…/catalog/category/EffectiveAttributesQuery.java`: nazwa atrybutu i kolejność pól (wymagane, potem opcjonalne, po nazwie — data-model.md „Definicja pola”); `GET /api/categories/{id}/attributes` w `…/catalog/category/CategoryController.java` (404 dla nieistniejącej)
+- [X] T005 [P] `…/catalog/product/ProductDetailsQuery.java`: odczyt produktu (JOIN kategoria) i wartości z etykietami słownika — 2 zapytania (research R3, data-model.md „Produkt do formularza”; liczby jako tekst dziesiętny)
+- [X] T006 `…/catalog/product/ProductController.java`: `GET /api/products/{id}` (404), `POST /api/products` (201), `PUT /api/products/{id}` (200, `version` w treści — D1) → `ProductService.save`; mapowanie `ProductSaveRequest` ↔ `ProductCommand` (data-model.md „Żądanie zapisu”), odpowiedź = `ProductDetails` po zapisie
+- [X] T007 Test `…/test/product/ProductApiIT.java` (MockMvc, własne dane od id 950 000): odczyt z etykietami słownika i liczbą jako tekst; utworzenie i edycja; `400` z `errors` per pole (ACTIVE bez kompletu, zły EAN, duplikat EAN); `409` przy nieaktualnej wersji z treścią ProblemDetail; `404` dla nieistniejącego produktu
+- [X] T008 [P] `frontend/src/productForm.ts`: `isFilled` i kompletność (ta sama reguła co `AttributeValueRules`), `parseDecimal` (przecinek/kropka, ≤ 4 miejsca, ≤ 15 cyfr części całkowitej), `buildPayload` (tylko atrybuty bieżącej kategorii, bez pustych wartości, liczby jako tekst), `removedOnCategoryChange` (data-model.md „Podgląd zmiany kategorii”) + typy z contracts/api.md w `frontend/src/api.ts`
+- [X] T009 [P] Test `frontend/src/productForm.test.ts`: przypadki `isFilled` jak w `AttributeValueRulesTest` (w tym U+00A0), kompletność z wymaganymi/opcjonalnymi, liczby („12,5”, „1,23456”, „abc”, 16 cyfr), payload pomija atrybuty spoza kategorii i puste, lista usuwanych wartości
 
 **Checkpoint**: API odczytu/zapisu działa (test), reguły frontu przetestowane.
 **Commit**: `feat(form): product read and save api with conflict handling` (+ reguły frontu w tym samym albo osobnym `feat(form): form rules`)

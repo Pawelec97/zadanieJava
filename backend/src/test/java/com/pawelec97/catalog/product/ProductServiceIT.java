@@ -203,7 +203,7 @@ class ProductServiceIT {
     void leafInheritsAttributesFromAncestors() {
         assertThat(effectiveAttributes.forCategory(LEAF))
                 .extracting(a -> a.code() + ":" + a.required())
-                .containsExactly("AUTHOR:true", "PAGES:true", "EBOOK:true", "SUBTITLE:false", "SERIES:false");
+                .containsExactly("AUTHOR:true", "EBOOK:true", "PAGES:true", "SUBTITLE:false", "SERIES:false");
     }
 
     @Test
