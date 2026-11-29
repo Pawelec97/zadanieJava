@@ -50,9 +50,9 @@ w kolejności priorytetów; `ProductFormPage` rośnie historia po historii (sekw
 **Goal**: z listy do formularza; pola wg typów, wymagane oznaczone, kompletność na żywo, zapis, błędy przy polach.
 **Independent Test**: quickstart.md §1.
 
-- [ ] T010 [US1] `frontend/src/AttributeField.tsx`: pole wg `AttributeField.type` — `TextInput`, pole liczbowe jako tekst (przecinek/kropka), `Switch`/`SegmentedControl` tak/nie, słownikowe `Select` z podpowiedziami z `GET /api/attributes/{id}/values` (etykieta wybranej wartości z odczytu produktu); wielowartościowe — lista wartości z dodawaniem/usuwaniem (`useFieldArray` lub `MultiSelect` dla słownikowych); oznaczenie wymaganych
-- [ ] T011 [US1] `frontend/src/ProductFormPage.tsx` (tryb edycji): pobranie produktu i definicji pól kategorii, React Hook Form + dynamiczny schemat zod (format + wymagane przy ACTIVE — Clarifications Q3, FR-007a), kompletność na żywo z `productForm.ts`, zapis `PUT` z `version`, potwierdzenie „Zapisano” i odświeżenie stanu (nowa wersja), błędy `400` → `setError` na właściwych polach (FR-008)
-- [ ] T012 [US1] W `frontend/src/ProductListPage.tsx`: klik w wiersz → `/products/:id`; przycisk „Wróć do listy” w formularzu przez historię (filtry listy zachowane — FR-001)
+- [X] T010 [US1] `frontend/src/AttributeField.tsx`: pole wg `AttributeField.type` — `TextInput`, pole liczbowe jako tekst (przecinek/kropka), `Switch`/`SegmentedControl` tak/nie, słownikowe `Select` z podpowiedziami z `GET /api/attributes/{id}/values` (etykieta wybranej wartości z odczytu produktu); wielowartościowe — lista wartości z dodawaniem/usuwaniem (`useFieldArray` lub `MultiSelect` dla słownikowych); oznaczenie wymaganych
+- [X] T011 [US1] `frontend/src/ProductFormPage.tsx` (tryb edycji): pobranie produktu i definicji pól kategorii, React Hook Form + dynamiczny schemat zod (format + wymagane przy ACTIVE — Clarifications Q3, FR-007a), kompletność na żywo z `productForm.ts`, zapis `PUT` z `version`, potwierdzenie „Zapisano” i odświeżenie stanu (nowa wersja), błędy `400` → `setError` na właściwych polach (FR-008)
+- [X] T012 [US1] W `frontend/src/ProductListPage.tsx`: klik w wiersz → `/products/:id`; przycisk „Wróć do listy” w formularzu przez historię (filtry listy zachowane — FR-001)
 
 **Commit**: `feat(form): edit product with dynamic attribute fields`
 

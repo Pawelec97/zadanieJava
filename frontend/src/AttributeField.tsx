@@ -1,0 +1,189 @@
+import {
+  ActionIcon,
+  Button,
+  Group,
+  Input,
+  MultiSelect,
+  type OptionsFilter,
+  SegmentedControl,
+  Select,
+  Stack,
+  TextInput,
+} from '@mantine/core'
+import { useDebouncedValue } from '@mantine/hooks'
+import { useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
+import { type Control, Controller } from 'react-hook-form'
+import { type AttributeFieldDef, fetchJson, type ValueOption } from './api'
+import type { FormValues } from './productForm'
+
+interface Props {
+  field: AttributeFieldDef
+  control: Control<FormValues>
+  /** Etykiety wartości słownika (id → tekst) znane formularzowi. */
+  labels: Record<string, string>
+  onLabels: (labels: Record<string, string>) => void
+}
+
+/** Pole atrybutu wg typu (FR-004/005). Wartość w formularzu to zawsze lista tekstów (productForm.ts FormValues). */
+function AttributeField({ field, control, labels, onLabels }: Props) {
+  const label = field.name
+  return (
+    <Controller
+      control={control}
+      name={`attributes.${field.attributeId}`}
+      render={({ field: { value, onChange }, fieldState }) => {
+        const values = value ?? []
+        const error = fieldState.error?.message
+        switch (field.type) {
+          case 'BOOLEAN':
+            return (
+              <Input.Wrapper label={label} withAsterisk={field.required} error={error}>
+                <div>
+                  <SegmentedControl
+                    data={[
+                      { value: '', label: '—' },
+                      { value: 'true', label: 'Tak' },
+                      { value: 'false', label: 'Nie' },
+                    ]}
+                    value={values[0] ?? ''}
+                    onChange={(v) => onChange(v ? [v] : [])}
+                  />
+                </div>
+              </Input.Wrapper>
+            )
+          case 'DICTIONARY':
+            return (
+              <DictionaryInput
+                field={field}
+                values={values}
+                onChange={onChange}
+                error={error}
+                labels={labels}
+                onLabels={onLabels}
+              />
+            )
+          default:
+            return field.multiValue ? (
+              <MultiTextInput field={field} values={values} onChange={onChange} error={error} />
+            ) : (
+              <TextInput
+                label={label}
+                withAsterisk={field.required}
+                inputMode={field.type === 'NUMBER' ? 'decimal' : undefined}
+                placeholder={field.type === 'NUMBER' ? 'np. 12,5' : undefined}
+                value={values[0] ?? ''}
+                onChange={(e) => onChange([e.currentTarget.value])}
+                error={error}
+              />
+            )
+        }
+      }}
+    />
+  )
+}
+
+function MultiTextInput({ field, values, onChange, error }: {
+  field: AttributeFieldDef
+  values: string[]
+  onChange: (values: string[]) => void
+  error?: string
+}) {
+  const rows = values.length > 0 ? values : ['']
+  return (
+    <Input.Wrapper label={`${field.name} (kilka wartości)`} withAsterisk={field.required} error={error}>
+      <Stack gap={4}>
+        {rows.map((v, i) => (
+          <Group key={i} gap={4} wrap="nowrap">
+            <TextInput
+              flex={1}
+              inputMode={field.type === 'NUMBER' ? 'decimal' : undefined}
+              value={v}
+              onChange={(e) => onChange(rows.map((r, j) => (j === i ? e.currentTarget.value : r)))}
+            />
+            <ActionIcon variant="subtle" color="gray" aria-label="Usuń wartość" onClick={() => onChange(rows.filter((_, j) => j !== i))}>
+              ✕
+            </ActionIcon>
+          </Group>
+        ))}
+        <Button variant="subtle" size="compact-sm" w="fit-content" onClick={() => onChange([...rows, ''])}>
+          + Dodaj wartość
+        </Button>
+      </Stack>
+    </Input.Wrapper>
+  )
+}
+
+const MIN_QUERY = 2
+const serverFiltered: OptionsFilter = ({ options }) => options
+
+/** Pole słownikowe: podpowiedzi z API (słownik bywa duży — nie ładujemy go w całości). */
+function DictionaryInput({ field, values, onChange, error, labels, onLabels }: {
+  field: AttributeFieldDef
+  values: string[]
+  onChange: (values: string[]) => void
+  error?: string
+  labels: Record<string, string>
+  onLabels: (labels: Record<string, string>) => void
+}) {
+  const [search, setSearch] = useState('')
+  const [debounced] = useDebouncedValue(search.trim(), 250)
+  const options = useQuery({
+    queryKey: ['dictionaryValues', field.attributeId, debounced],
+    queryFn: ({ signal }) =>
+      fetchJson<ValueOption[]>(
+        `/api/attributes/${field.attributeId}/values?q=${encodeURIComponent(debounced)}&limit=20`,
+        signal,
+      ),
+    enabled: debounced.length >= MIN_QUERY,
+    staleTime: 60_000,
+  })
+
+  // Wybrane wartości zawsze na liście opcji (z etykietą), plus podpowiedzi z serwera.
+  const selected = values.map((id) => ({ value: id, label: labels[id] ?? `#${id}` }))
+  const suggested = (options.data ?? [])
+    .filter((o) => !values.includes(String(o.id)))
+    .map((o) => ({ value: String(o.id), label: o.value }))
+  const data = [...selected, ...suggested]
+  const remember = (ids: string[]) => {
+    const known = Object.fromEntries((options.data ?? []).filter((o) => ids.includes(String(o.id))).map((o) => [String(o.id), o.value]))
+    if (Object.keys(known).length > 0) onLabels(known)
+  }
+  const common = {
+    label: field.name,
+    withAsterisk: field.required,
+    error,
+    data,
+    searchable: true,
+    clearable: true,
+    filter: serverFiltered, // filtruje serwer
+    nothingFoundMessage: debounced.length < MIN_QUERY ? `Wpisz min. ${MIN_QUERY} znaki` : 'Brak wartości',
+  } as const
+
+  return field.multiValue ? (
+    <MultiSelect
+      {...common}
+      value={values}
+      searchValue={search}
+      onSearchChange={setSearch}
+      onChange={(ids) => {
+        remember(ids)
+        onChange(ids)
+      }}
+    />
+  ) : (
+    <Select
+      {...common}
+      allowDeselect={false}
+      value={values[0] ?? null}
+      searchValue={search}
+      onSearchChange={setSearch}
+      onChange={(id) => {
+        if (id) remember([id])
+        onChange(id ? [id] : [])
+      }}
+    />
+  )
+}
+
+export default AttributeField

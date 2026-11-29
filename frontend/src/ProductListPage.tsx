@@ -1,7 +1,7 @@
 import { Alert, Badge, Container, Group, Loader, Pagination, Select, Table, Text, Title } from '@mantine/core'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo } from 'react'
-import { useLocation, useSearchParams } from 'react-router'
+import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import {
   ApiError,
   type AttributeOption,
@@ -40,6 +40,7 @@ const numberFormat = new Intl.NumberFormat('pl-PL')
 function ProductListPage() {
   // Jedyne źródło stanu listy: adres strony (FR-013). Odświeżenie i wysłany link dają ten sam widok.
   const [searchParams, setSearchParams] = useSearchParams()
+  const openPage = useNavigate()
   const location = useLocation()
   const { state, warnings } = useMemo(() => parseListParams(searchParams), [searchParams])
   // Informacja o pominiętych parametrach jedzie w stanie nawigacji razem z wyczyszczonym linkiem.
@@ -209,7 +210,7 @@ function ProductListPage() {
             </Table.Thead>
             <Table.Tbody>
               {result.items.map((p) => (
-                <Table.Tr key={p.id}>
+                <Table.Tr key={p.id} onClick={() => openPage(`/products/${p.id}`)} style={{ cursor: 'pointer' }}>
                   <Table.Td>{p.name}</Table.Td>
                   <Table.Td ff="monospace">{p.ean}</Table.Td>
                   <Table.Td>{p.categoryPath}</Table.Td>
