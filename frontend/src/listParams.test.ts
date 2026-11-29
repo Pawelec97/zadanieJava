@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { type ListState, parseListParams, queryProblem, toSearchParams, updateList } from './listParams'
+import { filterParams, type ListState, parseListParams, queryProblem, toSearchParams, updateList } from './listParams'
 
 const parse = (query: string) => parseListParams(new URLSearchParams(query))
 
@@ -74,5 +74,17 @@ describe('updateList', () => {
 
   it('keeps the requested page when only the page changes', () => {
     expect(updateList(base, { page: 7 }).page).toBe(7)
+  })
+})
+
+describe('filterParams', () => {
+  it('keeps filters and drops sorting and paging', () => {
+    const state: ListState = { q: 'kot', categoryId: 7, status: 'DRAFT', sort: 'name', dir: 'desc', page: 3, size: 100 }
+    expect(filterParams(state)).toBe('q=kot&categoryId=7&status=DRAFT')
+  })
+
+  it('is the same for different pages and sort orders of one filter', () => {
+    const base: ListState = { categoryId: 7, sort: 'modifiedAt', dir: 'desc', page: 1, size: 50 }
+    expect(filterParams({ ...base, page: 5, sort: 'name', dir: 'asc' })).toBe(filterParams(base))
   })
 })

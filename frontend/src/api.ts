@@ -140,3 +140,69 @@ export async function fetchJson<T>(url: string, signal?: AbortSignal): Promise<T
   }
   return response.json() as Promise<T>
 }
+
+// --- Zmiana masowa (specs/004-bulk-update/contracts/api.md) ---
+
+/** Atrybut do wyboru w zmianie masowej (`GET /api/attributes` bez `type`). */
+export interface AttributeDefinition {
+  id: number
+  code: string
+  name: string
+  type: AttributeType
+  multiValue: boolean
+  dictionaryId: number | null
+}
+
+/** Dokładnie jedno: ręcznie zaznaczone id albo kryteria listy jako query string. */
+export type BulkSelection = { productIds: number[] } | { filter: string }
+
+export interface BulkJobRequest {
+  attributeId: number
+  value?: ValueJson
+  clear?: boolean
+  selection: BulkSelection
+}
+
+export type BulkJobStatus = 'PENDING' | 'RUNNING' | 'DONE' | 'INTERRUPTED'
+
+export interface BulkJobAccepted {
+  id: number
+  status: BulkJobStatus
+  total: number
+}
+
+export interface BulkJobReason {
+  result: 'SKIPPED' | 'FAILED'
+  reason: string
+  count: number
+  examples: { id: number; name: string }[]
+}
+
+export interface BulkJobReport {
+  id: number
+  status: BulkJobStatus
+  attributeId: number
+  attributeName: string
+  value: ValueJson | null
+  clear: boolean
+  selection: 'MANUAL' | 'FILTER'
+  filter: string | null
+  total: number
+  processed: number
+  changed: number
+  skipped: number
+  failed: number
+  createdAt: string
+  startedAt: string | null
+  finishedAt: string | null
+  reasons: BulkJobReason[]
+}
+
+export interface BulkJobSummary {
+  id: number
+  status: BulkJobStatus
+  attributeName: string
+  total: number
+  processed: number
+  createdAt: string
+}

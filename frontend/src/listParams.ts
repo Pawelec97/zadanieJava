@@ -112,6 +112,15 @@ export function toSearchParams(state: ListState): URLSearchParams {
   return out
 }
 
+/**
+ * Same filtry (bez sortowania i stronicowania) — zbiór produktów, którego dotyczy zaznaczenie i zmiana masowa
+ * (004): ich zmiana czyści ręczne zaznaczenie (FR-002), a „wszystkie spełniające filtry” wysyła ten tekst.
+ */
+export function filterParams(state: ListState): string {
+  return toSearchParams({ ...state, sort: 'modifiedAt', dir: defaultDir('modifiedAt'), page: 1, size: DEFAULT_SIZE })
+    .toString()
+}
+
 /** Zmiana filtra, sortowania lub rozmiaru strony wraca na stronę 1 (FR-016); sama zmiana strony — nie. */
 export function updateList(state: ListState, patch: Partial<ListState>): ListState {
   const onlyPage = Object.keys(patch).every((key) => key === 'page')
