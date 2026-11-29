@@ -98,9 +98,9 @@ w kolejności priorytetów; `ProductFormPage` rośnie historia po historii (sekw
 **Goal**: brakująca wartość dodana z formularza, bez duplikatów (Clarifications Q2).
 **Independent Test**: quickstart.md §5.
 
-- [ ] T018 [US5] W `…/catalog/attribute/AttributeController.java`: `POST /api/attributes/{id}/values` → `DictionaryService.addValue` dla słownika atrybutu; `201` nowa / `200` istniejąca, `{id, value, created}`; `400` pusta/za długa/nie słownikowy, `404` atrybut (contracts/api.md)
-- [ ] T019 [US5] W `ProductApiIT.java`: dodanie nowej wartości (`201`), wariantu istniejącej po normalizacji (`200`, ta sama pozycja, postać z pierwszego dodania)
-- [ ] T020 [US5] W `frontend/src/AttributeField.tsx`: opcja „Dodaj „…”” przy braku dokładnego dopasowania → `POST` → wybór zwróconej wartości (nowej lub istniejącej) i odświeżenie podpowiedzi
+- [X] T018 [US5] W `…/catalog/attribute/AttributeController.java`: `POST /api/attributes/{id}/values` → `DictionaryService.addValue` dla słownika atrybutu; `201` nowa / `200` istniejąca, `{id, value, created}`; `400` pusta/za długa/nie słownikowy, `404` atrybut (contracts/api.md)
+- [X] T019 [US5] W `ProductApiIT.java`: dodanie nowej wartości (`201`), wariantu istniejącej po normalizacji (`200`, ta sama pozycja, postać z pierwszego dodania)
+- [X] T020 [US5] W `frontend/src/AttributeField.tsx`: opcja „Dodaj „…”” przy braku dokładnego dopasowania → `POST` → wybór zwróconej wartości (nowej lub istniejącej) i odświeżenie podpowiedzi
 
 **Commit**: `feat(form): add dictionary value from the form`
 

@@ -12,6 +12,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.pawelec97.catalog.TestcontainersConfiguration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -251,6 +252,36 @@ class ProductApiIT {
                 """.formatted(EAN, LEAF_B))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors['attributes.950002']").value("ATTRIBUTE_NOT_IN_CATEGORY"));
+    }
+
+    // --- US5: dodanie wartości słownika z formularza ---
+
+    @Test
+    void addsNewDictionaryValueOrReturnsExistingOneAfterNormalization() throws Exception {
+        JsonNode created = body(addValue(950_003, "Rebis").andExpect(status().isCreated()));
+        assertThat(created.get("created").asBoolean()).isTrue();
+
+        JsonNode again = body(addValue(950_003, "  rebis ").andExpect(status().isOk()));
+        assertThat(again.get("id").asLong()).isEqualTo(created.get("id").asLong());
+        assertThat(again.get("created").asBoolean()).isFalse();
+        assertThat(again.get("value").asText()).isEqualTo("Rebis");   // postać z pierwszego dodania
+
+        JsonNode existing = body(addValue(950_003, " ZNAK").andExpect(status().isOk()));
+        assertThat(existing.get("id").asLong()).isEqualTo(950_001);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM dictionary_value WHERE dictionary_id = 950001", Long.class))
+                .isEqualTo(2);
+    }
+
+    @Test
+    void addingValueRejectsBlankAndNonDictionaryAttribute() throws Exception {
+        addValue(950_003, "   ").andExpect(status().isBadRequest()).andExpect(jsonPath("$.errors.value").value("REQUIRED"));
+        addValue(950_001, "x").andExpect(status().isBadRequest());   // AUTHOR_F to atrybut tekstowy
+        addValue(999_999_999, "x").andExpect(status().isNotFound());
+    }
+
+    private ResultActions addValue(long attributeId, String value) throws Exception {
+        return mvc.perform(post("/api/attributes/" + attributeId + "/values").contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("value", value))));
     }
 
     // --- pomocnicze ---

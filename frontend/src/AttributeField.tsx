@@ -11,10 +11,10 @@ import {
   TextInput,
 } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { type Control, Controller } from 'react-hook-form'
-import { type AttributeFieldDef, fetchJson, type ValueOption } from './api'
+import { type AttributeFieldDef, type DictionaryValueAdded, fetchJson, sendJson, type ValueOption } from './api'
 import type { FormValues } from './productForm'
 
 interface Props {
@@ -144,7 +144,28 @@ function DictionaryInput({ field, values, onChange, error, labels, onLabels }: {
   const suggested = (options.data ?? [])
     .filter((o) => !values.includes(String(o.id)))
     .map((o) => ({ value: String(o.id), label: o.value }))
-  const data = [...selected, ...suggested]
+
+  // US5: „Dodaj …”, gdy wpisanej wartości nie ma wśród podpowiedzi (porównanie jak normalizacja słownika —
+  // ostatecznie i tak rozstrzyga serwer: wartość równa istniejącej zwraca istniejącą pozycję).
+  const typed = search.trim()
+  const exists = [...selected, ...suggested].some((o) => normalize(o.label) === normalize(typed))
+  const addOption = typed.length > 0 && !exists ? [{ value: ADD, label: `Dodaj „${typed}”` }] : []
+  const data = [...selected, ...suggested, ...addOption]
+
+  const queryClient = useQueryClient()
+  const add = useMutation({
+    mutationFn: (value: string) =>
+      sendJson<DictionaryValueAdded>(`/api/attributes/${field.attributeId}/values`, 'POST', { value }),
+    onSuccess: (added) => {
+      onLabels({ [String(added.id)]: added.value })
+      queryClient.invalidateQueries({ queryKey: ['dictionaryValues', field.attributeId] })
+    },
+  })
+  const withAdded = async (ids: string[]) => {
+    if (!ids.includes(ADD)) return ids
+    const added = await add.mutateAsync(typed)
+    return [...new Set([...ids.filter((id) => id !== ADD), String(added.id)])]
+  }
   const remember = (ids: string[]) => {
     const known = Object.fromEntries((options.data ?? []).filter((o) => ids.includes(String(o.id))).map((o) => [String(o.id), o.value]))
     if (Object.keys(known).length > 0) onLabels(known)
@@ -158,6 +179,7 @@ function DictionaryInput({ field, values, onChange, error, labels, onLabels }: {
     clearable: true,
     filter: serverFiltered, // filtruje serwer
     nothingFoundMessage: debounced.length < MIN_QUERY ? `Wpisz min. ${MIN_QUERY} znaki` : 'Brak wartości',
+    disabled: add.isPending,
   } as const
 
   return field.multiValue ? (
@@ -166,9 +188,10 @@ function DictionaryInput({ field, values, onChange, error, labels, onLabels }: {
       value={values}
       searchValue={search}
       onSearchChange={setSearch}
-      onChange={(ids) => {
+      onChange={async (ids) => {
         remember(ids)
-        onChange(ids)
+        onChange(await withAdded(ids))
+        if (ids.includes(ADD)) setSearch('')
       }}
     />
   ) : (
@@ -178,12 +201,21 @@ function DictionaryInput({ field, values, onChange, error, labels, onLabels }: {
       value={values[0] ?? null}
       searchValue={search}
       onSearchChange={setSearch}
-      onChange={(id) => {
+      onChange={async (id) => {
         if (id) remember([id])
-        onChange(id ? [id] : [])
+        const ids = await withAdded(id ? [id] : [])
+        onChange(ids)
+        if (id === ADD) setSearch(labels[ids[0]] ?? typed)
       }}
     />
   )
+}
+
+const ADD = '__add__'
+
+/** Przybliżenie normalizacji słownika z backendu (NFC, zwinięte spacje, trim, lower) — tylko do podpowiedzi. */
+function normalize(text: string): string {
+  return text.normalize('NFC').replace(/[\s\p{Z}]+/gu, ' ').trim().toLowerCase()
 }
 
 export default AttributeField

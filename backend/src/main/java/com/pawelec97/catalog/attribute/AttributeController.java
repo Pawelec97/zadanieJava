@@ -1,32 +1,41 @@
 package com.pawelec97.catalog.attribute;
 
 import com.pawelec97.catalog.dictionary.DictionaryNormalizer;
+import com.pawelec97.catalog.dictionary.DictionaryService;
+import com.pawelec97.catalog.dictionary.DictionaryService.DictionaryValueRef;
 import com.pawelec97.catalog.product.ListParametersException;
 import com.pawelec97.catalog.product.ProductListQuery;
 import java.util.List;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 /**
- * Atrybuty słownikowe i podpowiedzi wartości do filtra listy (spec 002, US4, contracts/api.md).
+ * Atrybuty słownikowe: podpowiedzi wartości (filtr listy 002, pola formularza 003) i dodawanie brakującej
+ * wartości z formularza (003, contracts/api.md).
  */
 @RestController
 public class AttributeController {
 
     static final int MIN_QUERY = 2;
     static final int MAX_LIMIT = 20;
+    static final int MAX_VALUE_LENGTH = 255;
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final DictionaryService dictionaries;
 
-    public AttributeController(NamedParameterJdbcTemplate jdbc) {
+    public AttributeController(NamedParameterJdbcTemplate jdbc, DictionaryService dictionaries) {
         this.jdbc = jdbc;
+        this.dictionaries = dictionaries;
     }
 
     /** {@code GET /api/attributes?type=DICTIONARY} — atrybuty do wyboru w filtrze. */
@@ -77,6 +86,26 @@ public class AttributeController {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Value not in attribute dictionary"));
     }
 
+    /**
+     * {@code POST /api/attributes/{id}/values} — dodanie brakującej wartości z formularza (003, FR-016/017).
+     * Od razu do słownika (Clarifications Q2), przez {@link DictionaryService#addValue}: wartość równa istniejącej
+     * po normalizacji zwraca istniejącą pozycję ({@code 200}), nowa — {@code 201}.
+     */
+    @PostMapping("/api/attributes/{id}/values")
+    ResponseEntity<AddedValue> addValue(@PathVariable long id, @RequestBody NewValue request) {
+        long dictionaryId = dictionaryOf(id);
+        String value = request == null ? null : request.value();
+        if (value == null || value.isBlank()) {
+            throw new ListParametersException(Map.of("value", "REQUIRED"));
+        }
+        if (value.strip().length() > MAX_VALUE_LENGTH) {
+            throw new ListParametersException(Map.of("value", "TOO_LONG"));
+        }
+        DictionaryValueRef ref = dictionaries.addValue(dictionaryId, value);
+        AddedValue body = new AddedValue(ref.id(), ref.value(), ref.created());
+        return ResponseEntity.status(ref.created() ? HttpStatus.CREATED : HttpStatus.OK).body(body);
+    }
+
     private long dictionaryOf(long attributeId) {
         List<Map<String, Object>> rows = jdbc.queryForList(
                 "SELECT type, dictionary_id FROM attribute WHERE id = :id", new MapSqlParameterSource("id", attributeId));
@@ -94,5 +123,11 @@ public class AttributeController {
     }
 
     record ValueOption(long id, String value) {
+    }
+
+    record NewValue(String value) {
+    }
+
+    record AddedValue(long id, String value, boolean created) {
     }
 }

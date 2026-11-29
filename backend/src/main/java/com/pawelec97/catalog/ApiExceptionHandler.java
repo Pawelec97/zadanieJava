@@ -22,7 +22,7 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(ListParametersException.class)
     ProblemDetail listParameters(ListParametersException e) {
-        return badRequest("Invalid list parameters", e.errors());
+        return badRequest("Invalid request parameters", e.errors());
     }
 
     @ExceptionHandler(ProductValidationException.class)
