@@ -38,13 +38,19 @@ public class AttributeController {
         this.dictionaries = dictionaries;
     }
 
-    /** {@code GET /api/attributes?type=DICTIONARY} — atrybuty do wyboru w filtrze. */
+    /**
+     * {@code GET /api/attributes?type=DICTIONARY} — atrybuty do wyboru w filtrze (002); bez {@code type} — wszystkie,
+     * do wyboru w zmianie masowej (004). Kilkaset wierszy — jedna lista bez stronicowania.
+     */
     @GetMapping("/api/attributes")
-    List<AttributeOption> attributes(@RequestParam(defaultValue = "DICTIONARY") AttributeType type) {
+    List<AttributeOption> attributes(@RequestParam(required = false) AttributeType type) {
         return jdbc.query("""
-                SELECT id, code, name, dictionary_id FROM attribute WHERE type = :type ORDER BY name, id
-                """, new MapSqlParameterSource("type", type.name()),
+                SELECT id, code, name, type, multi_value, dictionary_id FROM attribute
+                WHERE CAST(:type AS varchar) IS NULL OR type = :type
+                ORDER BY name, id
+                """, new MapSqlParameterSource("type", type == null ? null : type.name()),
                 (rs, i) -> new AttributeOption(rs.getLong("id"), rs.getString("code"), rs.getString("name"),
+                        AttributeType.valueOf(rs.getString("type")), rs.getBoolean("multi_value"),
                         rs.getObject("dictionary_id", Long.class)));
     }
 
@@ -119,7 +125,8 @@ public class AttributeController {
         return ((Number) dictionaryId).longValue();
     }
 
-    record AttributeOption(long id, String code, String name, Long dictionaryId) {
+    record AttributeOption(long id, String code, String name, AttributeType type, boolean multiValue,
+                           Long dictionaryId) {
     }
 
     record ValueOption(long id, String value) {

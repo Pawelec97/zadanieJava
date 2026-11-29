@@ -60,8 +60,12 @@ public class ProductListQuery {
         return new ProductListResult(items, criteria.page(), criteria.size(), total == null ? 0 : total);
     }
 
-    /** Warunki filtrów łączone przez AND (FR-010); każdy filtr dodaje predykat i swoje parametry. */
-    private String where(ProductListCriteria criteria, MapSqlParameterSource params) {
+    /**
+     * Warunki filtrów łączone przez AND (FR-010); każdy filtr dodaje predykat i swoje parametry.
+     * Fragment {@code " WHERE …"} (albo pusty) na aliasie {@code p} tabeli {@code product} — publiczny, bo ten sam
+     * zbiór wyznacza snapshot zmiany masowej „wszystkie spełniające filtry” (004, research R2).
+     */
+    public String where(ProductListCriteria criteria, MapSqlParameterSource params) {
         List<String> conditions = new ArrayList<>();
 
         switch (criteria.search()) {

@@ -21,7 +21,7 @@
 | Kolumna | Typ | Reguły |
 |---|---|---|
 | job_id | bigint FK → bulk_job ON DELETE CASCADE | PK (job_id, product_id) |
-| product_id | bigint FK → product | snapshot przy starcie |
+| product_id | bigint FK → product ON DELETE CASCADE | snapshot przy starcie |
 | result | varchar(8) null | `CHANGED` / `SKIPPED` / `FAILED`; null = nieprzetworzony |
 | reason | varchar(40) null | kod: `ATTRIBUTE_NOT_IN_CATEGORY`, `REQUIRED_FOR_ACTIVE`, kody `ProductValidator`, `CONCURRENT_MODIFICATION`, `UNEXPECTED` |
 

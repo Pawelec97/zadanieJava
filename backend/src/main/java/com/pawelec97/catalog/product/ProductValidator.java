@@ -15,8 +15,9 @@ import java.util.stream.Collectors;
  * Jedyna walidacja zapisu produktu (konstytucja I, FR-013, FR-015, FR-016). Czysta — wszystko,
  * czego potrzebuje z bazy (efektywne atrybuty, słownik wartości), dostaje w argumentach.
  * Zbiera wszystkie błędy naraz, żeby formularz mógł pokazać je przy polach.
+ * Publiczna tylko {@link #checkValue} — reguła typu wartości dla definicji zmiany masowej (004, research R5).
  */
-final class ProductValidator {
+public final class ProductValidator {
 
     static final int NAME_MAX = 255;
     static final int TEXT_MAX = 1000;
@@ -113,8 +114,14 @@ final class ProductValidator {
         return new ArrayList<>(distinct);
     }
 
-    private static String checkValue(EffectiveAttributeDefinition attribute, AttributeValue value,
-                                     Map<Long, Long> dictionaryOfValue) {
+    /**
+     * Jedna niepusta wartość względem typu atrybutu.
+     *
+     * @param dictionaryOfValue dictValueId → dictionaryId (potrzebne tylko dla wartości słownikowej)
+     * @return kod błędu albo {@code null}, gdy wartość poprawna
+     */
+    public static String checkValue(EffectiveAttributeDefinition attribute, AttributeValue value,
+                                    Map<Long, Long> dictionaryOfValue) {
         if (!hasOnlyFieldFor(attribute.type(), value)) {
             return "WRONG_TYPE";
         }

@@ -2,7 +2,6 @@ package com.pawelec97.catalog.product;
 
 import com.pawelec97.catalog.product.ProductDetailsQuery.ProductDetails;
 import com.pawelec97.catalog.product.ProductDetailsQuery.ValueJson;
-import java.math.BigDecimal;
 import java.net.URI;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -64,7 +63,7 @@ public class ProductController {
             Map<String, String> errors = new LinkedHashMap<>();
             (attributes == null ? Map.<Long, List<ValueJson>>of() : attributes).forEach((attributeId, list) -> {
                 try {
-                    values.put(attributeId, list == null ? List.of() : list.stream().map(ProductSaveRequest::toValue).toList());
+                    values.put(attributeId, list == null ? List.of() : list.stream().map(ValueJson::toAttributeValue).toList());
                 } catch (NumberFormatException e) {
                     errors.put("attributes." + attributeId, "WRONG_TYPE");
                 }
@@ -73,11 +72,6 @@ public class ProductController {
                 throw new ProductValidationException(errors);
             }
             return new ProductCommand(id, version, ean, name, categoryId, status, values);
-        }
-
-        private static AttributeValue toValue(ValueJson v) {
-            BigDecimal number = v.number() == null ? null : new BigDecimal(v.number().strip());
-            return new AttributeValue(v.text(), number, v.bool(), v.dictValueId());
         }
     }
 }

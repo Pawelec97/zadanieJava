@@ -79,5 +79,11 @@ public class ProductDetailsQuery {
     /** Jedna wartość w JSON (odczyt i zapis): ustawione dokładnie jedno pole; {@code label} tylko w odczycie. */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record ValueJson(String text, String number, Boolean bool, Long dictValueId, String label) {
+
+        /** Do reguł domenowych; liczba z tekstu dziesiętnego ({@link NumberFormatException} → {@code WRONG_TYPE}). */
+        public AttributeValue toAttributeValue() {
+            BigDecimal parsed = number == null ? null : new BigDecimal(number.strip());
+            return new AttributeValue(text, parsed, bool, dictValueId);
+        }
     }
 }
