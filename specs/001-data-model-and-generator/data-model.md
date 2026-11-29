@@ -97,8 +97,8 @@ Zgodność typu kolumny z `attribute.type` i słownika z `attribute.dictionary_i
 - `V1` (konieczne od początku): PK, UNIQUE (`product.ean`, `attribute.code`,
   `dictionary_value(dictionary_id, normalized_value)`, `category.path`), FK
   `product_attribute_value(product_id, attribute_id)` — odczyt wartości produktu.
-- `V3` (po danych): `product_attribute_value(attribute_id, dict_value_id, product_id)` — filtr
-  „wydawnictwo X”; `product(category_id)`. Indeksy pod listę (`pg_trgm`, sortowanie `(name, id)`,
+- `V3` (po danych): `product_attribute_value(attribute_id, dict_value_id, product_id)
+  WHERE dict_value_id IS NOT NULL` (częściowy — tylko wartości słownikowe) — filtr „wydawnictwo X”; `product(category_id)`. Indeksy pod listę (`pg_trgm`, sortowanie `(name, id)`,
   `(modified_at, id)`) — w specu 002, weryfikowane `EXPLAIN ANALYZE`.
 
 ## Reguły domenowe (jedno miejsce — konstytucja I)

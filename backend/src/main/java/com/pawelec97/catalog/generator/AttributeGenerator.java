@@ -160,9 +160,10 @@ final class AttributeGenerator {
         Map<Long, List<EffectiveAttribute>> effectiveByLeaf = new HashMap<>();
 
         for (GenCategory category : categories) {
-            Map<Long, Boolean> effective = category.parentId() == null
-                    ? new LinkedHashMap<>()
-                    : new LinkedHashMap<>(effectiveByCategory.get(category.parentId()));
+            Map<Long, Boolean> inherited = category.parentId() == null
+                    ? Map.of()
+                    : effectiveByCategory.get(category.parentId());
+            Map<Long, Boolean> effective = new LinkedHashMap<>(inherited);
 
             int newAttributes = (category.parentId() == null ? ROOT_ATTRIBUTES : LEVEL_ATTRIBUTES)
                     + random.nextInt(3);
@@ -176,8 +177,10 @@ final class AttributeGenerator {
                 effective.put(attributeId, required);
             }
 
+            // Zaostrzamy tylko atrybut odziedziczony — nie ten dodany przed chwilą w tym samym węźle
+            // (inaczej powstałoby drugie przypisanie (category, attribute)).
             if (category.parentId() != null && random.nextDouble() < TIGHTENING_SHARE) {
-                List<Long> optionalOnPath = effective.entrySet().stream()
+                List<Long> optionalOnPath = inherited.entrySet().stream()
                         .filter(e -> !e.getValue())
                         .map(Map.Entry::getKey)
                         .toList();

@@ -1,21 +1,44 @@
 import { useEffect, useState } from 'react'
 
-// Szkielet: sprawdza, czy front → nginx/Vite proxy → backend → baza działa.
-// Zastąpione listą produktów w plastrze 002.
+// Kontrakt: specs/001-data-model-and-generator/contracts/readiness.md
+// Backend nie odpowiada, dopóki generator ładuje dane (nginx zwraca 502/503/504) — wtedy
+// pokazujemy komunikat i ponawiamy. Zastąpione listą produktów w specu 002.
+const RETRY_MS = 3000
+
+type Status = 'loading' | 'ready'
+
 function App() {
-  const [status, setStatus] = useState('sprawdzam…')
+  const [status, setStatus] = useState<Status>('loading')
 
   useEffect(() => {
-    fetch('/api/actuator/health')
-      .then((res) => res.json())
-      .then((body: { status: string }) => setStatus(body.status))
-      .catch(() => setStatus('brak połączenia z backendem'))
+    let timer: ReturnType<typeof setTimeout> | undefined
+    let cancelled = false
+
+    const check = async () => {
+      try {
+        const res = await fetch('/api/actuator/health')
+        const body: { status?: string } = res.ok ? await res.json() : {}
+        if (body.status === 'UP') {
+          if (!cancelled) setStatus('ready')
+          return
+        }
+      } catch {
+        // błąd sieci = backend jeszcze nie wstał
+      }
+      if (!cancelled) timer = setTimeout(check, RETRY_MS)
+    }
+
+    check()
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+    }
   }, [])
 
   return (
     <main>
       <h1>Katalog produktów</h1>
-      <p>Backend: {status}</p>
+      {status === 'loading' ? <p>Trwa ładowanie danych…</p> : <p>Dane gotowe.</p>}
     </main>
   )
 }
