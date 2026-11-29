@@ -13,12 +13,14 @@ indeksy `pg_trgm`, `(name, id)`, `(modified_at, id)` w `V4`; pomiar `EXPLAIN ANA
 danych. Front: Mantine + TanStack Query, cały stan w URL z łagodnym fallbackiem.
 Szczegóły: [research.md](research.md), [data-model.md](data-model.md), [contracts/api.md](contracts/api.md).
 
-## ⚠️ DO DECYZJI PAWŁA (przed `/speckit-tasks`)
+## Decyzje Pawła spoza decisions.md (D1–D2)
 
 | # | Kwestia | Rekomendacja | Gdzie |
 |---|---|---|---|
-| D1 | Budowa zapytania listy | `NamedParameterJdbcTemplate` + ręczny SQL (bez jOOQ) | research R1 |
-| D2 | Routing frontu | `react-router` (`useSearchParams`; trasy potrzebne w 003) | research R11 |
+| D1 | Budowa zapytania listy | **✅ `NamedParameterJdbcTemplate` + ręczny SQL** (bez jOOQ) | research R1 |
+| D2 | Routing frontu | **✅ `react-router`** (`useSearchParams`; trasy potrzebne w 003) | research R11 |
+
+Obie decyzje przyjęte 2026-11-29 (wpisane też do `docs/context/decisions.md`).
 
 ## Technical Context
 

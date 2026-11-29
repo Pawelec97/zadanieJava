@@ -1,7 +1,7 @@
 # Research: 002 — lista produktów
 
 Źródła: `docs/context/decisions.md` (✅), `docs/context/pitfalls.md`, konstytucja v1.1.0, `spec.md`
-(z Clarifications), model ze specu 001. Pozycje **DO DECYZJI PAWŁA** wymagają akceptacji przed
+(z Clarifications), model ze specu 001. Decyzje spoza decisions.md (D1–D2) przyjęte 2026-11-29; wcześniej wymagały akceptacji przed
 `/speckit-tasks`.
 
 Kształt danych zmierzony na pełnym zbiorze (ziarno 42): największa kategoria główna — 69 884
@@ -12,7 +12,7 @@ wartość) ma dokładnie 1 produkt; największy słownik — 25 000 wartości; k
 
 ## R1. Budowa zapytania listy
 
-- **DO DECYZJI PAWŁA** (decisions.md: „jOOQ albo JdbcTemplate”):
+- **✅ Przyjęte przez Pawła: JdbcTemplate** (decisions.md: „jOOQ albo JdbcTemplate”):
   - **Rekomendacja: `NamedParameterJdbcTemplate` + ręcznie składany SQL** — jedno zapytanie, pięć
     opcjonalnych warunków, dwa sortowania z białej listy; SQL widoczny 1:1 w kodzie i w `EXPLAIN`,
     zero konfiguracji.
@@ -95,7 +95,7 @@ Jeśli któryś przypadek przekroczy próg — dodatkowy indeks/zmiana zapytania
 
 - Mantine (decisions.md ✅ — Paweł wybrał Mantine), TanStack Query (cache i anulowanie starych zapytań),
   stan w URL (decisions.md ✅).
-- **DO DECYZJI PAWŁA — routing**:
+- **✅ Przyjęte przez Pawła — routing: react-router**:
   - **Rekomendacja: `react-router`** (`useSearchParams` do stanu listy) — spec 003 i tak potrzebuje
     tras `/products/new` i `/products/:id`.
   - Alternatywa: własny hook na `URLSearchParams` + `history.replaceState` — bez zależności, ale

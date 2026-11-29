@@ -5,13 +5,13 @@
 | --- | --- | --- |
 | Backend | Spring Boot 3, Java 21, Flyway | Kotlin, Quarkus |
 | Zapisy | JPA z `@Version` | czysty JDBC |
-| Zapytanie listy | jOOQ albo JdbcTemplate (dynamiczny SQL) | JPA Specifications |
+| Zapytanie listy | **✅ NamedParameterJdbcTemplate** (dynamiczny SQL 1:1 z EXPLAIN) | jOOQ (codegen — za drogo dla 1 zapytania), JPA Specifications |
 | Wartości atrybutów | EAV z typowanymi kolumnami | JSONB + GIN (traci FK do słownika) |
 | Drzewo kategorii | materialized path (`ltree` albo `path LIKE 'x/%'`) | closure table, rekurencyjne CTE |
 | Wyszukiwanie nazwy | `pg_trgm` + indeks GIN; EAN dokładnie | Elasticsearch |
 | Zmiana masowa | tabela `bulk_job` + worker w aplikacji | Kafka, Spring Batch |
 | Frontend | Vite, TanStack Query, React Hook Form + zod | Redux, Formik |
-| Stan listy | parametry URL | localStorage (nie da się wysłać linku) |
+| Stan listy | parametry URL przez **✅ react-router** (`useSearchParams`, `replace` przy wpisywaniu) | localStorage (nie da się wysłać linku), własny hook na `history` |
 | Testy | JUnit + Testcontainers, Vitest | H2 (inna semantyka niż Postgres) |
 
 ## Model (szkic)
