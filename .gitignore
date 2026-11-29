@@ -1,0 +1,23 @@
+# Materiały zadania (nie trafiają do repo)
+zadanie.pdf
+katalog-claude-context.zip
+
+# IDE / OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Claude Code — lokalne ustawienia (skille Spec Kit zostają w repo)
+.claude/settings.local.json
+
+# Java
+backend/target/
+
+# Node
+frontend/node_modules/
+frontend/dist/
+
+# Env
+.env
