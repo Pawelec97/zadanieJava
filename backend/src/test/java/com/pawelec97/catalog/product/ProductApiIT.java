@@ -10,6 +10,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.pawelec97.catalog.TestcontainersConfiguration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -165,6 +171,36 @@ class ProductApiIT {
 
         assertThat(fields.findValuesAsText("code")).containsExactly("AUTHOR_F", "PAGES_F", "COLOR_F", "PUB_F");
         mvc.perform(get("/api/categories/999999999/attributes")).andExpect(status().isNotFound());
+    }
+
+    // --- US3: wyścig dwóch zapisów z tą samą wersją ---
+
+    @Test
+    void concurrentSavesWithSameVersionLetExactlyOneWin() throws Exception {
+        long id = body(create(draftLeafA())).get("id").asLong();
+        CountDownLatch start = new CountDownLatch(1);
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            List<Future<Integer>> results = new ArrayList<>();
+            for (String name : List.of("Zapis A", "Zapis B")) {
+                results.add(pool.submit(() -> {
+                    start.await();
+                    return update(id, saveJson(0, name)).andReturn().getResponse().getStatus();
+                }));
+            }
+            start.countDown();
+            List<Integer> statuses = new ArrayList<>();
+            for (Future<Integer> result : results) {
+                statuses.add(result.get());
+            }
+
+            assertThat(statuses).containsExactlyInAnyOrder(200, 409);
+            JsonNode current = body(mvc.perform(get("/api/products/" + id)));
+            assertThat(current.get("version").asLong()).isEqualTo(1);   // tylko jeden zapis przeszedł
+            assertThat(current.get("name").asText()).isIn("Zapis A", "Zapis B");
+        } finally {
+            pool.shutdownNow();
+        }
     }
 
     // --- pomocnicze ---

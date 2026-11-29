@@ -74,8 +74,8 @@ w kolejności priorytetów; `ProductFormPage` rośnie historia po historii (sekw
 **Goal**: konflikt bez utraty danych (Clarifications Q1).
 **Independent Test**: quickstart.md §3; wyścig w `ProductApiIT`.
 
-- [ ] T014 [US3] W `ProductFormPage.tsx`: `409` → `Alert` „Produkt został zmieniony w międzyczasie”, wpisane dane zostają, zapis zablokowany do wczytania aktualnej wersji; „Wczytaj aktualną wersję” z potwierdzeniem (`Modal`) → reset formularza danymi z serwera (FR-014/015)
-- [ ] T015 [US3] W `ProductApiIT.java`: dwa równoczesne `PUT` z tą samą wersją (dwa wątki, `CountDownLatch`) → dokładnie jeden `200` i jeden `409`; produkt ma dane zwycięzcy (`@Version` przy wyścigu)
+- [X] T014 [US3] W `ProductFormPage.tsx`: `409` → `Alert` „Produkt został zmieniony w międzyczasie”, wpisane dane zostają, zapis zablokowany do wczytania aktualnej wersji; „Wczytaj aktualną wersję” z potwierdzeniem (`Modal`) → reset formularza danymi z serwera (FR-014/015)
+- [X] T015 [US3] W `ProductApiIT.java`: dwa równoczesne `PUT` z tą samą wersją (dwa wątki, `CountDownLatch`) → dokładnie jeden `200` i jeden `409`; produkt ma dane zwycięzcy (`@Version` przy wyścigu)
 
 **Commit**: `feat(form): concurrent edit conflict without data loss`
 

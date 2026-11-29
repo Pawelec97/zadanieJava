@@ -6,6 +6,7 @@ import {
   Container,
   Group,
   Loader,
+  Modal,
   Paper,
   SegmentedControl,
   Select,
@@ -16,7 +17,7 @@ import {
   Title,
 } from '@mantine/core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Controller, type Resolver, useForm, useWatch } from 'react-hook-form'
 import { useLocation, useNavigate, useParams } from 'react-router'
 import { z } from 'zod'
@@ -135,13 +136,28 @@ function ProductFormPage() {
 
   // Dane produktu z serwera (pierwsze wczytanie, zapis) → stan formularza.
   const loaded = useMemo(() => (product.data ? toFormValues(product.data) : undefined), [product.data])
+  const resetFrom = useCallback(
+    (values: FormValues) => {
+      // Każde znane pole dostaje listę (pustą, gdy brak wartości) — inaczej pole bez wartości dokłada do stanu
+      // klucz z `undefined`, którego nie ma w wartościach domyślnych, i formularz wygląda na zmieniony po zapisie.
+      const empty = Object.fromEntries(fieldsRef.current.map((f) => [String(f.attributeId), [] as string[]]))
+      reset({ ...values, attributes: { ...empty, ...values.attributes } })
+    },
+    [reset],
+  )
   useEffect(() => {
-    if (!loaded) return
-    // Każde znane pole dostaje listę (pustą, gdy brak wartości) — inaczej pole bez wartości dokłada do stanu
-    // klucz z `undefined`, którego nie ma w wartościach domyślnych, i formularz wygląda na zmieniony po zapisie.
-    const empty = Object.fromEntries(fieldsRef.current.map((f) => [String(f.attributeId), [] as string[]]))
-    reset({ ...loaded.values, attributes: { ...empty, ...loaded.values.attributes } })
-  }, [loaded, reset])
+    if (loaded) resetFrom(loaded.values)
+  }, [loaded, resetFrom])
+
+  // Konflikt (US3, Clarifications Q1): wpisane dane zostają w polach, zapis zablokowany do wczytania aktualnej wersji.
+  const [conflict, setConflict] = useState(false)
+  const [confirmReload, setConfirmReload] = useState(false)
+  const reloadCurrent = async () => {
+    const fresh = await product.refetch()
+    if (fresh.data) resetFrom(toFormValues(fresh.data).values)
+    setConfirmReload(false)
+    setConflict(false)
+  }
   const labels = useMemo(() => ({ ...loaded?.labels, ...addedLabels }), [loaded, addedLabels])
 
   const progress = completeness(fieldDefs, attributes ?? {})
@@ -164,6 +180,7 @@ function ProductFormPage() {
     },
     onError: (error) => {
       if (error instanceof ApiError && error.status === 400) applyServerErrors(error.errors)
+      if (error instanceof ApiError && error.status === 409) setConflict(true)
     },
   })
 
@@ -215,9 +232,33 @@ function ProductFormPage() {
         </Alert>
       )}
       {formState.errors.root && <Alert color="red" mb="md">{formState.errors.root.message}</Alert>}
-      {save.isError && !(save.error instanceof ApiError && save.error.status === 400) && (
+      {save.isError && !(save.error instanceof ApiError && [400, 409].includes(save.error.status)) && (
         <Alert color="red" mb="md">Nie udało się zapisać produktu.</Alert>
       )}
+      {conflict && (
+        <Alert color="orange" mb="md" title="Produkt został zmieniony w międzyczasie">
+          <Text size="sm" mb="xs">
+            Ktoś zapisał zmiany po otwarciu tego formularza. Twoje wpisane dane są nadal w polach — skopiuj to,
+            czego potrzebujesz, i wczytaj aktualną wersję, żeby zapisać ponownie.
+          </Text>
+          <Button size="xs" color="orange" onClick={() => setConfirmReload(true)}>
+            Wczytaj aktualną wersję
+          </Button>
+        </Alert>
+      )}
+      <Modal opened={confirmReload} onClose={() => setConfirmReload(false)} title="Wczytać aktualną wersję?">
+        <Text size="sm" mb="md">
+          Twoje niezapisane zmiany w formularzu zostaną utracone.
+        </Text>
+        <Group justify="flex-end">
+          <Button variant="default" onClick={() => setConfirmReload(false)}>
+            Anuluj
+          </Button>
+          <Button color="orange" onClick={reloadCurrent} loading={product.isFetching}>
+            Wczytaj
+          </Button>
+        </Group>
+      </Modal>
 
       <form onSubmit={handleSubmit((values) => save.mutate(values))} noValidate>
         <Paper withBorder p="md" mb="md">
@@ -291,7 +332,7 @@ function ProductFormPage() {
         </Paper>
 
         <Group justify="flex-end">
-          <Button type="submit" loading={save.isPending} disabled={!formState.isDirty}>
+          <Button type="submit" loading={save.isPending} disabled={!formState.isDirty || conflict}>
             Zapisz
           </Button>
         </Group>
