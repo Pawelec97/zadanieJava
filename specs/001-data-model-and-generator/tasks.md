@@ -102,8 +102,8 @@ reguł. Każda porcja kończy się działającą wersją i **propozycją commita
 
 **Independent Test**: scenariusze US3 w `ProductServiceIT`.
 
-- [ ] T025 [US3] W `…/catalog/product/ProductValidator.java`: odrzucenie kategorii z podkategoriami (`category.is_leaf`, FR-011)
-- [ ] T026 [US3] W `…/test/product/ProductServiceIT.java`: scenariusze US3 1–3 (dziedziczenie „Autor”+„Seria”, odmowa nie-liścia, „Autor” opcjonalny wyżej i wymagany niżej → raz, wymagany)
+- [X] T025 [US3] W `…/catalog/product/ProductValidator.java`: odrzucenie kategorii z podkategoriami (`category.is_leaf`, FR-011)
+- [X] T026 [US3] W `…/test/product/ProductServiceIT.java`: scenariusze US3 1–3 (dziedziczenie „Autor”+„Seria”, odmowa nie-liścia, „Autor” opcjonalny wyżej i wymagany niżej → raz, wymagany)
 
 **Commit**: `feat(product): leaf-only categories and inherited attributes`
 

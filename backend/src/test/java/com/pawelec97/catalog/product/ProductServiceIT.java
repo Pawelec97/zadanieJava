@@ -7,6 +7,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.pawelec97.catalog.TestcontainersConfiguration;
+import com.pawelec97.catalog.category.EffectiveAttributesQuery;
 import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -26,10 +27,11 @@ import org.springframework.transaction.annotation.Transactional;
  * generatora); każdy test w transakcji wycofywanej na końcu.
  *
  * <pre>
- * Root (900001)                 AUTHOR  tekst,  wymagany
- * └── Leaf (900002, liść)       PAGES   liczba, wymagany
- *                               EBOOK   tak/nie, wymagany
- *                               SUBTITLE tekst, opcjonalny
+ * Root (900001)                 AUTHOR  tekst,  wymagany;  SERIES tekst, opcjonalny
+ * ├── Leaf (900002, liść)       PAGES   liczba, wymagany
+ * │                             EBOOK   tak/nie, wymagany
+ * │                             SUBTITLE tekst, opcjonalny
+ * └── Leaf2 (900003, liść)      SERIES  wymagany (zaostrzenie opcjonalnego z Root)
  * ORPHAN (900005) — atrybut bez przypisania do tych kategorii
  * </pre>
  */
@@ -60,7 +62,8 @@ class ProductServiceIT {
         jdbc.update("""
                 INSERT INTO category (id, parent_id, name, path, full_name_path, is_leaf) VALUES
                   (900001, NULL, 'Root', '/900001/', 'Root', false),
-                  (900002, 900001, 'Leaf', '/900001/900002/', 'Root > Leaf', true)
+                  (900002, 900001, 'Leaf', '/900001/900002/', 'Root > Leaf', true),
+                  (900003, 900001, 'Leaf2', '/900001/900003/', 'Root > Leaf2', true)
                 """);
         jdbc.update("""
                 INSERT INTO attribute (id, code, name, type, multi_value, dictionary_id) VALUES
@@ -68,11 +71,14 @@ class ProductServiceIT {
                   (900002, 'PAGES', 'Liczba stron', 'NUMBER', false, NULL),
                   (900003, 'EBOOK', 'E-book', 'BOOLEAN', false, NULL),
                   (900004, 'SUBTITLE', 'Podtytuł', 'TEXT', false, NULL),
-                  (900005, 'ORPHAN', 'Sierota', 'TEXT', false, NULL)
+                  (900005, 'ORPHAN', 'Sierota', 'TEXT', false, NULL),
+                  (900006, 'SERIES', 'Seria', 'TEXT', false, NULL)
                 """);
         jdbc.update("""
                 INSERT INTO category_attribute (category_id, attribute_id, required) VALUES
                   (900001, 900001, true),
+                  (900001, 900006, false),
+                  (900003, 900006, true),
                   (900002, 900002, true),
                   (900002, 900003, true),
                   (900002, 900004, false)
@@ -186,6 +192,40 @@ class ProductServiceIT {
                         Map.entry("attributes.AUTHOR", "SINGLE_VALUE"),
                         Map.entry("attributes.PAGES", "TOO_MANY_DECIMALS"),
                         Map.entry("attributes.EBOOK", "WRONG_TYPE")));
+    }
+
+    // --- US3: dziedziczenie, zaostrzanie, tylko liść ---
+
+    @Autowired
+    EffectiveAttributesQuery effectiveAttributes;
+
+    @Test
+    void leafInheritsAttributesFromAncestors() {
+        assertThat(effectiveAttributes.forCategory(LEAF))
+                .extracting(a -> a.code() + ":" + a.required())
+                .containsExactly("AUTHOR:true", "PAGES:true", "EBOOK:true", "SUBTITLE:false", "SERIES:false");
+    }
+
+    @Test
+    void tighteningMakesAttributeRequiredOnlyInSubtree() {
+        assertThat(effectiveAttributes.forCategory(900003))
+                .extracting(a -> a.code() + ":" + a.required())
+                .containsExactly("AUTHOR:true", "SERIES:true");
+        assertThat(effectiveAttributes.forCategory(LEAF))
+                .filteredOn(a -> a.code().equals("SERIES"))
+                .singleElement()
+                .satisfies(a -> assertThat(a.required()).isFalse());
+    }
+
+    @Test
+    void productCannotBePlacedInCategoryWithSubcategories() {
+        ProductCommand command = new ProductCommand(null, null, EAN, "Książka", ROOT, ProductStatus.DRAFT,
+                Map.of(AUTHOR, List.of(ofText("Kowalski"))));
+
+        assertThatThrownBy(() -> service.save(command))
+                .isInstanceOf(ProductValidationException.class)
+                .satisfies(e -> assertThat(((ProductValidationException) e).fieldErrors())
+                        .containsEntry("categoryId", "NOT_LEAF"));
     }
 
     static final String EAN = "5901234123457";

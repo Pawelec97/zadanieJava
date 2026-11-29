@@ -31,9 +31,13 @@ final class ProductValidator {
      * @return wartości po oczyszczeniu: bez pustych tekstów, bez powtórzeń w atrybutach wielowartościowych
      */
     static Map<Long, List<AttributeValue>> validate(ProductCommand command,
+                                                    boolean categoryIsLeaf,
                                                     List<EffectiveAttributeDefinition> effective,
                                                     Map<Long, Long> dictionaryOfValue) {
         Map<String, String> errors = new LinkedHashMap<>();
+        if (!categoryIsLeaf) {
+            errors.put("categoryId", "NOT_LEAF");   // FR-011: produkty tylko w liściach
+        }
         if (command.name() == null || command.name().isBlank()) {
             errors.put("name", "REQUIRED");
         } else if (command.name().length() > NAME_MAX) {

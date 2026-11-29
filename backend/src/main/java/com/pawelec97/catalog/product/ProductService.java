@@ -46,7 +46,7 @@ public class ProductService {
         }
         List<EffectiveAttributeDefinition> effective = effectiveAttributes.forCategory(category.getId());
         Map<Long, List<AttributeValue>> values = ProductValidator.validate(
-                command, effective, dictionariesOf(command.values()));
+                command, category.isLeaf(), effective, dictionariesOf(command.values()));
         AttributeValueRules.Completeness completeness =
                 AttributeValueRules.completeness(ProductValidator.toRules(effective), values);
         Instant now = clock.instant();
