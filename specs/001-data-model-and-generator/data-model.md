@@ -11,7 +11,7 @@ decyzji R2 (opisany wariant rekomendowany).
 | id | bigint PK | sekwencja |
 | parent_id | bigint FK → category, null | null = korzeń |
 | name | varchar(255) | niepusta |
-| path | varchar | `'/1/5/23/'` — id przodków i własne; unikalna; filtr poddrzewa `LIKE '<path>%'` |
+| path | varchar `COLLATE "C"` | `'/1/5/23/'` — id przodków i własne; unikalna; filtr poddrzewa `LIKE '<path>%'` (kolacja `C` → indeks UNIQUE obsługuje prefiks, bez osobnego `text_pattern_ops`) |
 | full_name_path | varchar | `'Książki > Literatura > Kryminał'` — do wyświetlania |
 | is_leaf | boolean | true, gdy brak dzieci; produkty tylko w liściach (FR-011) |
 

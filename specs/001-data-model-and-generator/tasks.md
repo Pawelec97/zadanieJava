@@ -38,19 +38,19 @@ reguł. Każda porcja kończy się działającą wersją i **propozycją commita
 
 ### Schemat
 
-- [ ] T003 Migracja `backend/src/main/resources/db/migration/V1__schema.sql`: tabele, CHECK-i, UNIQUE i FK zgodnie z data-model.md — `category.*` (w tym `category.path` UNIQUE), `attribute.*` (w tym `attribute.type`, `attribute.dictionary_id`), `category_attribute.*`, `dictionary.*`, `dictionary_value.*` (UNIQUE `dictionary_value.dictionary_id`+`dictionary_value.normalized_value`), `product.*` (w tym `product.ean`, `product.status`, `product.required_total`, CHECK niezmiennika), `product_attribute_value.*` (CHECK „dokładnie jedna kolumna”, `product_attribute_value.value_num`, `product_attribute_value.value_text`); indeksy z sekcji „Indeksy / V1”; sekwencje per tabela z `INCREMENT BY 50` (research R4, zgodne z `allocationSize`)
+- [X] T003 Migracja `backend/src/main/resources/db/migration/V1__schema.sql`: tabele, CHECK-i, UNIQUE i FK zgodnie z data-model.md — `category.*` (w tym `category.path` UNIQUE), `attribute.*` (w tym `attribute.type`, `attribute.dictionary_id`), `category_attribute.*`, `dictionary.*`, `dictionary_value.*` (UNIQUE `dictionary_value.dictionary_id`+`dictionary_value.normalized_value`), `product.*` (w tym `product.ean`, `product.status`, `product.required_total`, CHECK niezmiennika), `product_attribute_value.*` (CHECK „dokładnie jedna kolumna”, `product_attribute_value.value_num`, `product_attribute_value.value_text`); indeksy z sekcji „Indeksy / V1”; sekwencje per tabela z `INCREMENT BY 50` (research R4, zgodne z `allocationSize`)
 
 ### Encje JPA (tylko mapowanie, `ddl-auto: validate`)
 
-- [ ] T004 [P] Encje `…/catalog/category/Category.java` oraz `…/catalog/attribute/Attribute.java`, `AttributeType.java` (enum `TEXT/NUMBER/BOOLEAN/DICTIONARY`), `CategoryAttribute.java` (klucz złożony) — pola wg data-model.md `category.*`, `attribute.*`, `category_attribute.*`
-- [ ] T005 [P] Encje `…/catalog/dictionary/Dictionary.java`, `DictionaryValue.java` — pola wg data-model.md `dictionary.*`, `dictionary_value.*`
-- [ ] T006 [P] Encje `…/catalog/product/Product.java` (`@Version` na `product.version`, enum `ProductStatus`), `ProductAttributeValue.java` — pola wg data-model.md `product.*`, `product_attribute_value.*`; relacja wartości z produktem bez kaskadowego ładowania (`LAZY`), bez `saveAll`
+- [X] T004 [P] Encje `…/catalog/category/Category.java` oraz `…/catalog/attribute/Attribute.java`, `AttributeType.java` (enum `TEXT/NUMBER/BOOLEAN/DICTIONARY`), `CategoryAttribute.java` (klucz złożony) — pola wg data-model.md `category.*`, `attribute.*`, `category_attribute.*`
+- [X] T005 [P] Encje `…/catalog/dictionary/Dictionary.java`, `DictionaryValue.java` — pola wg data-model.md `dictionary.*`, `dictionary_value.*`
+- [X] T006 [P] Encje `…/catalog/product/Product.java` (`@Version` na `product.version`, enum `ProductStatus`), `ProductAttributeValue.java` — pola wg data-model.md `product.*`, `product_attribute_value.*`; relacja wartości z produktem bez kaskadowego ładowania (`LAZY`), bez `saveAll`
 
 ### Czyste reguły domenowe (jedno miejsce — konstytucja I)
 
-- [ ] T007 [P] `…/catalog/product/AttributeValueRules.java`: `isFilled(List<AttributeValue>)` (FR-014) i `Completeness.of(effectiveAttributes, values)` → `(filled, total)` po wymaganych (FR-017) + test jednostkowy `…/test/product/AttributeValueRulesTest.java`: `false`, `0`, `""`, same spacje, `null`, pusta lista, lista samych spacji, wymagany wielowartościowy, kategoria bez wymaganych („0 z 0”)
-- [ ] T008 [P] `…/catalog/product/Ean13.java`: walidacja 13 cyfr + cyfra kontrolna i wyliczanie cyfry kontrolnej (dla generatora) wg data-model.md `product.ean` + test jednostkowy `…/test/product/Ean13Test.java` (poprawny, błędna cyfra, 12/14 cyfr, litery, zero wiodące)
-- [ ] T009 [P] `…/catalog/dictionary/DictionaryNormalizer.java`: NFC → trim → zwinięcie białych znaków → `toLowerCase(Locale.ROOT)` (research R7, data-model.md `dictionary_value.normalized_value`) + test jednostkowy `…/test/dictionary/DictionaryNormalizerTest.java` (wielkość liter, spacje, NFC vs NFD, „Łódź” ≠ „Lodz”)
+- [X] T007 [P] `…/catalog/product/AttributeValueRules.java`: `isFilled(List<AttributeValue>)` (FR-014) i `Completeness.of(effectiveAttributes, values)` → `(filled, total)` po wymaganych (FR-017) + test jednostkowy `…/test/product/AttributeValueRulesTest.java`: `false`, `0`, `""`, same spacje, `null`, pusta lista, lista samych spacji, wymagany wielowartościowy, kategoria bez wymaganych („0 z 0”)
+- [X] T008 [P] `…/catalog/product/Ean13.java`: walidacja 13 cyfr + cyfra kontrolna i wyliczanie cyfry kontrolnej (dla generatora) wg data-model.md `product.ean` + test jednostkowy `…/test/product/Ean13Test.java` (poprawny, błędna cyfra, 12/14 cyfr, litery, zero wiodące)
+- [X] T009 [P] `…/catalog/dictionary/DictionaryNormalizer.java`: NFC → trim → zwinięcie białych znaków → `toLowerCase(Locale.ROOT)` (research R7, data-model.md `dictionary_value.normalized_value`) + test jednostkowy `…/test/dictionary/DictionaryNormalizerTest.java` (wielkość liter, spacje, NFC vs NFD, „Łódź” ≠ „Lodz”)
 
 **Checkpoint**: aplikacja startuje na pustym schemacie, `./mvnw test` zielone.
 **Commit**: `feat(model): catalog schema, jpa mappings and core domain rules`
