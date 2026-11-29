@@ -12,6 +12,15 @@ spring:
     hibernate:
       ddl-auto: validate   # schemat należy do Flyway, Hibernate tylko sprawdza
 
+catalog:
+  generator:              # wolumen docelowy z zadania (spec 001, FR-019)
+    seed: 42
+    products: 200000
+    categories: 500
+    attributes: 300
+    dictionary-values: 50000
+    avg-values-per-product: 20
+
 # Wszystko, co wystawia backend, jest pod /api — front i nginx mają jedną regułę proxy.
 management:
   endpoints:

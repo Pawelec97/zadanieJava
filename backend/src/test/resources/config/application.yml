@@ -1,0 +1,8 @@
+# Nadpisania dla testów. Plik w classpath:/config/ ma pierwszeństwo przed classpath:/application.yml,
+# więc podmienia tylko wymienione klucze (reszta konfiguracji z src/main/resources zostaje).
+catalog:
+  generator:              # mały zbiór: testy niezmienników w sekundach, nie minutach
+    products: 1000
+    categories: 60
+    attributes: 60
+    dictionary-values: 500
