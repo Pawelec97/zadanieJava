@@ -17,6 +17,37 @@ Uproszczenia i decyzje zapisywane na bieżąco w trakcie pracy.
 - Przerwanie migracji = rollback (sprawdzone na błędzie generatora w trakcie pracy: „Changes
   successfully rolled back”), następny start ładuje od nowa.
 
+## Lista produktów (spec 002) — EXPLAIN ANALYZE na pełnych danych, 2026-11-29
+Skrypt: `docs/context/explain/002-list.sql`, pełny wynik: `docs/context/explain/002-list-output.txt`
+(drugi przebieg, rozgrzany cache; PostgreSQL 16 w compose, WSL2). Czasy z bazy (`Execution Time`):
+
+| Przypadek | Strona 1 | Licznik | Plan (najważniejsze) |
+|---|---|---|---|
+| Brak filtrów (200 000) | 0,4 ms | 18 ms | `Index Scan Backward ix_product_modified_id` + LIMIT; licznik: Index Only Scan |
+| Największa kategoria główna (69 884) | 0,7 ms | 11 ms | skan indeksu daty, filtr kategorii przez semi-join; licznik: kategorie z `path LIKE` → Index Only Scan `ix_product_category` |
+| Najpopularniejsza wartość słownika (23 068) | 7,6 ms | 34 ms | strona: skan indeksu daty + semi-join; licznik: Index Only Scan `ix_pav_attribute_dict_value_product` |
+| Rzadka wartość (1 produkt) | 0,07 ms | 0,02 ms | Index Only Scan indeksu częściowego → 1 produkt |
+| Fraza częsta „kar” (3 921) | 7,0 ms | 3,8 ms | Bitmap Index Scan `ix_product_name_trgm` + top-N sort |
+| Fraza rzadka „karomi” (19) | 0,6 ms | 0,4 ms | jw. |
+| EAN dokładny / prefiks 7 cyfr | 0,03 / 0,02 ms | — | Index Scan `product_ean_key` (prefiks jako zakres) |
+| Kategoria + DRAFT + wartość | 23 ms | 21 ms | Hash Semi Join po indeksie słownikowym + top-N sort |
+| Strona 100, brak filtrów | 4,8 ms | — | ten sam skan indeksu, OFFSET 4 950 |
+| Strona 100, największa kategoria, po nazwie | 10,7 ms | — | Index Scan `ix_product_name_id` |
+| Strona 100, najpopularniejsza wartość, po nazwie | **64 ms** (najgorszy) | — | 23 068 wierszy → top-N heapsort |
+| Podpowiedzi, słownik 25 000, „ka” | 5,6 ms | — | Seq Scan słownika (~25 000 wierszy) + top-N |
+
+- Wszystkie przypadki daleko poniżej progów (SC-001: 1 s, SC-003: 2 s, SC-002: 300 ms) — **bez commitów
+  `perf`**; nie dodawałem indeksów „na zapas” (konstytucja V).
+- Obserwacje na przyszłość:
+  - planer **niedoszacowuje popularnych wartości słownika** (szacunek 1 618 wierszy vs 23 068 — rozkład Zipfa)
+    i trafień trigramowych (20 vs 3 921); przy większym wolumenie: `ALTER TABLE … SET STATISTICS` dla
+    `product_attribute_value.dict_value_id` albo statystyki rozszerzone;
+  - najdroższy jest głęboki OFFSET przy szerokim filtrze + sortowaniu niezgodnym z indeksem (8c) — tu
+    wchodzi keyset pagination albo indeks `(attribute_id, dict_value_id)` + sortowanie po stronie produktów;
+  - podpowiedzi to Seq Scan po 25 000 wierszy (5,6 ms); przy setkach tysięcy wartości — GIN trigram na
+    `dictionary_value.normalized_value`.
+- Czas end-to-end przez nginx (curl): strona + licznik 10–180 ms, w zależności od przypadku.
+
 ## Uproszczenia i co dalej (spec 001)
 - **Brak edycji drzewa kategorii i definicji atrybutów.** Dane definicji powstają tylko w generatorze,
   więc reguła „redefinicja tylko zaostrza” (FR-005a) jest pilnowana w generatorze i testem na całej

@@ -126,8 +126,8 @@ testy `backend/src/test/java/com/pawelec97/catalog/` jako `…/test/`.
 
 ## Phase 9: Wydajność na pełnych danych (SC-001–SC-003, SC-006)
 
-- [ ] T027 `docs/context/explain/002-list.sql`: zapytania strony i licznika dla 8 przypadków z research R8 (z konkretnymi id z pełnych danych) + podpowiedzi słownika; `EXPLAIN (ANALYZE, BUFFERS)` na pełnych danych w compose
-- [ ] T028 Wyniki (czas strony, licznika, kształt planu) do `docs/context/readme-notes.md`; każdy przypadek ponad próg → osobny commit `perf(list): …` z planem przed i po (nowy indeks w kolejnej migracji albo zmiana zapytania)
+- [X] T027 `docs/context/explain/002-list.sql`: zapytania strony i licznika dla 8 przypadków z research R8 (z konkretnymi id z pełnych danych) + podpowiedzi słownika; `EXPLAIN (ANALYZE, BUFFERS)` na pełnych danych w compose
+- [X] T028 Wyniki (czas strony, licznika, kształt planu) do `docs/context/readme-notes.md`; każdy przypadek ponad próg → osobny commit `perf(list): …` z planem przed i po (nowy indeks w kolejnej migracji albo zmiana zapytania)
 
 **Commit**: `docs(list): explain analyze of list queries on full data` (+ ewentualne `perf(list): …`)
 

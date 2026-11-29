@@ -1,0 +1,553 @@
+### 1a. Brak filtrów — strona 1 (modified_at DESC)
+                                                                            QUERY PLAN                                                                            
+------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.70..6.41 rows=50 width=106) (actual time=0.053..0.362 rows=50 loops=1)
+   Buffers: shared hit=173
+   ->  Nested Loop  (cost=0.70..22811.33 rows=200000 width=106) (actual time=0.052..0.357 rows=50 loops=1)
+         Buffers: shared hit=173
+         ->  Index Scan Backward using ix_product_modified_id on product p  (cost=0.42..17736.06 rows=200000 width=74) (actual time=0.032..0.247 rows=50 loops=1)
+               Buffers: shared hit=53
+         ->  Memoize  (cost=0.28..0.30 rows=1 width=48) (actual time=0.002..0.002 rows=1 loops=50)
+               Cache Key: p.category_id
+               Cache Mode: logical
+               Hits: 10  Misses: 40  Evictions: 0  Overflows: 0  Memory Usage: 7kB
+               Buffers: shared hit=120
+               ->  Index Scan using category_pkey on category c  (cost=0.27..0.29 rows=1 width=48) (actual time=0.002..0.002 rows=1 loops=40)
+                     Index Cond: (id = p.category_id)
+                     Buffers: shared hit=120
+ Planning:
+   Buffers: shared hit=287
+ Planning Time: 0.823 ms
+ Execution Time: 0.418 ms
+(18 rows)
+
+### 1b. Brak filtrów — licznik
+                                                                       QUERY PLAN                                                                       
+--------------------------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=4440.29..4440.30 rows=1 width=8) (actual time=18.165..18.166 rows=1 loops=1)
+   Buffers: shared hit=175
+   ->  Index Only Scan using ix_product_category on product p  (cost=0.29..3940.29 rows=200000 width=0) (actual time=0.004..10.343 rows=200000 loops=1)
+         Heap Fetches: 0
+         Buffers: shared hit=175
+ Planning:
+   Buffers: shared hit=10
+ Planning Time: 0.048 ms
+ Execution Time: 18.175 ms
+(9 rows)
+
+### 2a. Największa kategoria główna (poddrzewo) — strona 1
+                                                                               QUERY PLAN                                                                                
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.99..18.40 rows=50 width=106) (actual time=0.061..0.607 rows=50 loops=1)
+   Buffers: shared hit=494
+   ->  Nested Loop  (cost=0.99..24661.20 rows=70800 width=106) (actual time=0.060..0.601 rows=50 loops=1)
+         Buffers: shared hit=494
+         ->  Nested Loop  (cost=0.70..22812.08 rows=70800 width=82) (actual time=0.051..0.533 rows=50 loops=1)
+               Buffers: shared hit=389
+               ->  Index Scan Backward using ix_product_modified_id on product p  (cost=0.42..17736.06 rows=200000 width=74) (actual time=0.009..0.338 rows=129 loops=1)
+                     Buffers: shared hit=134
+               ->  Memoize  (cost=0.28..0.30 rows=1 width=8) (actual time=0.001..0.001 rows=0 loops=129)
+                     Cache Key: p.category_id
+                     Cache Mode: logical
+                     Hits: 44  Misses: 85  Evictions: 0  Overflows: 0  Memory Usage: 8kB
+                     Buffers: shared hit=255
+                     ->  Index Scan using category_pkey on category  (cost=0.27..0.29 rows=1 width=8) (actual time=0.001..0.001 rows=0 loops=85)
+                           Index Cond: (id = p.category_id)
+                           Filter: ((path)::text ~~ '/2/%'::text)
+                           Rows Removed by Filter: 1
+                           Buffers: shared hit=255
+         ->  Memoize  (cost=0.28..0.30 rows=1 width=48) (actual time=0.001..0.001 rows=1 loops=50)
+               Cache Key: p.category_id
+               Cache Mode: logical
+               Hits: 15  Misses: 35  Evictions: 0  Overflows: 0  Memory Usage: 6kB
+               Buffers: shared hit=105
+               ->  Index Scan using category_pkey on category c  (cost=0.27..0.29 rows=1 width=48) (actual time=0.001..0.001 rows=1 loops=35)
+                     Index Cond: (id = p.category_id)
+                     Buffers: shared hit=105
+ Planning:
+   Buffers: shared hit=56
+ Planning Time: 0.501 ms
+ Execution Time: 0.677 ms
+(30 rows)
+
+### 2b. Największa kategoria główna — licznik
+                                                                      QUERY PLAN                                                                       
+-------------------------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=4444.46..4444.47 rows=1 width=8) (actual time=11.277..11.278 rows=1 loops=1)
+   Buffers: shared hit=410
+   ->  Nested Loop  (cost=0.29..4267.46 rows=70800 width=0) (actual time=0.028..8.530 rows=69884 loops=1)
+         Buffers: shared hit=410
+         ->  Seq Scan on category  (cost=0.00..13.25 rows=177 width=8) (actual time=0.005..0.088 rows=175 loops=1)
+               Filter: ((path)::text ~~ '/2/%'::text)
+               Rows Removed by Filter: 325
+               Buffers: shared hit=7
+         ->  Index Only Scan using ix_product_category on product p  (cost=0.29..16.87 rows=717 width=8) (actual time=0.002..0.022 rows=399 loops=175)
+               Index Cond: (category_id = category.id)
+               Heap Fetches: 0
+               Buffers: shared hit=403
+ Planning:
+   Buffers: shared hit=9
+ Planning Time: 0.155 ms
+ Execution Time: 11.292 ms
+(16 rows)
+
+### 3a. Najpopularniejsza wartość słownika — strona 1
+                                                                                          QUERY PLAN                                                                                          
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=1001.13..3534.40 rows=50 width=106) (actual time=5.404..7.554 rows=50 loops=1)
+   Buffers: shared hit=2157
+   ->  Gather Merge  (cost=1001.13..82977.96 rows=1618 width=106) (actual time=5.403..7.548 rows=50 loops=1)
+         Workers Planned: 1
+         Workers Launched: 1
+         Buffers: shared hit=2157
+         ->  Nested Loop  (cost=1.12..81795.92 rows=952 width=106) (actual time=0.200..1.234 rows=33 loops=2)
+               Buffers: shared hit=2157
+               ->  Nested Loop Semi Join  (cost=0.84..81519.67 rows=952 width=74) (actual time=0.191..1.182 rows=33 loops=2)
+                     Buffers: shared hit=1958
+                     ->  Parallel Index Scan Backward using ix_product_modified_id on product p  (cost=0.42..16912.54 rows=117647 width=74) (actual time=0.011..0.586 rows=242 loops=2)
+                           Buffers: shared hit=494
+                     ->  Index Only Scan using ix_pav_attribute_dict_value_product on product_attribute_value v  (cost=0.42..0.55 rows=1 width=8) (actual time=0.002..0.002 rows=0 loops=485)
+                           Index Cond: ((attribute_id = 30) AND (dict_value_id = 49251) AND (product_id = p.id))
+                           Heap Fetches: 0
+                           Buffers: shared hit=1464
+               ->  Index Scan using category_pkey on category c  (cost=0.27..0.29 rows=1 width=48) (actual time=0.001..0.001 rows=1 loops=66)
+                     Index Cond: (id = p.category_id)
+                     Buffers: shared hit=199
+ Planning:
+   Buffers: shared hit=118
+ Planning Time: 0.510 ms
+ Execution Time: 7.609 ms
+(23 rows)
+
+### 3b. Najpopularniejsza wartość słownika — licznik
+                                                                                          QUERY PLAN                                                                                          
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=3099.25..3099.26 rows=1 width=8) (actual time=34.305..34.307 rows=1 loops=1)
+   Buffers: shared hit=69323
+   ->  Nested Loop  (cost=85.25..3095.20 rows=1618 width=0) (actual time=6.706..33.272 rows=23068 loops=1)
+         Buffers: shared hit=69323
+         ->  HashAggregate  (cost=84.83..100.94 rows=1611 width=8) (actual time=6.698..9.439 rows=23068 loops=1)
+               Group Key: v.product_id
+               Batches: 1  Memory Usage: 1809kB
+               Buffers: shared hit=118
+               ->  Index Only Scan using ix_pav_attribute_dict_value_product on product_attribute_value v  (cost=0.42..80.78 rows=1618 width=8) (actual time=0.011..2.039 rows=23068 loops=1)
+                     Index Cond: ((attribute_id = 30) AND (dict_value_id = 49251))
+                     Heap Fetches: 0
+                     Buffers: shared hit=118
+         ->  Index Only Scan using product_pkey on product p  (cost=0.42..1.87 rows=1 width=8) (actual time=0.001..0.001 rows=1 loops=23068)
+               Index Cond: (id = v.product_id)
+               Heap Fetches: 0
+               Buffers: shared hit=69205
+ Planning:
+   Buffers: shared hit=16
+ Planning Time: 0.203 ms
+ Execution Time: 34.439 ms
+(20 rows)
+
+### 4a. Rzadka wartość słownika (1 produkt) — strona 1
+                                                                                                QUERY PLAN                                                                                                 
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=17.20..17.20 rows=1 width=106) (actual time=0.040..0.041 rows=1 loops=1)
+   Buffers: shared hit=11
+   ->  Sort  (cost=17.20..17.20 rows=1 width=106) (actual time=0.039..0.040 rows=1 loops=1)
+         Sort Key: p.modified_at DESC, p.id DESC
+         Sort Method: quicksort  Memory: 25kB
+         Buffers: shared hit=11
+         ->  Nested Loop  (cost=9.14..17.19 rows=1 width=106) (actual time=0.034..0.035 rows=1 loops=1)
+               Buffers: shared hit=11
+               ->  Nested Loop  (cost=8.87..16.90 rows=1 width=74) (actual time=0.029..0.030 rows=1 loops=1)
+                     Buffers: shared hit=8
+                     ->  HashAggregate  (cost=8.45..8.46 rows=1 width=8) (actual time=0.022..0.022 rows=1 loops=1)
+                           Group Key: v.product_id
+                           Batches: 1  Memory Usage: 24kB
+                           Buffers: shared hit=4
+                           ->  Index Only Scan Backward using ix_pav_attribute_dict_value_product on product_attribute_value v  (cost=0.42..8.45 rows=1 width=8) (actual time=0.019..0.020 rows=1 loops=1)
+                                 Index Cond: ((attribute_id = 5) AND (dict_value_id = 211))
+                                 Heap Fetches: 0
+                                 Buffers: shared hit=4
+                     ->  Index Scan using product_pkey on product p  (cost=0.42..8.44 rows=1 width=74) (actual time=0.005..0.005 rows=1 loops=1)
+                           Index Cond: (id = v.product_id)
+                           Buffers: shared hit=4
+               ->  Index Scan using category_pkey on category c  (cost=0.27..0.29 rows=1 width=48) (actual time=0.004..0.004 rows=1 loops=1)
+                     Index Cond: (id = p.category_id)
+                     Buffers: shared hit=3
+ Planning:
+   Buffers: shared hit=41
+ Planning Time: 0.433 ms
+ Execution Time: 0.066 ms
+(28 rows)
+
+### 4b. Rzadka wartość słownika — licznik
+                                                                                      QUERY PLAN                                                                                      
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=16.90..16.91 rows=1 width=8) (actual time=0.009..0.010 rows=1 loops=1)
+   Buffers: shared hit=8
+   ->  Nested Loop  (cost=8.87..16.90 rows=1 width=0) (actual time=0.008..0.009 rows=1 loops=1)
+         Buffers: shared hit=8
+         ->  HashAggregate  (cost=8.45..8.46 rows=1 width=8) (actual time=0.005..0.006 rows=1 loops=1)
+               Group Key: v.product_id
+               Batches: 1  Memory Usage: 24kB
+               Buffers: shared hit=4
+               ->  Index Only Scan using ix_pav_attribute_dict_value_product on product_attribute_value v  (cost=0.42..8.45 rows=1 width=8) (actual time=0.004..0.004 rows=1 loops=1)
+                     Index Cond: ((attribute_id = 5) AND (dict_value_id = 211))
+                     Heap Fetches: 0
+                     Buffers: shared hit=4
+         ->  Index Only Scan using product_pkey on product p  (cost=0.42..8.44 rows=1 width=8) (actual time=0.002..0.002 rows=1 loops=1)
+               Index Cond: (id = v.product_id)
+               Heap Fetches: 0
+               Buffers: shared hit=4
+ Planning:
+   Buffers: shared hit=16
+ Planning Time: 0.145 ms
+ Execution Time: 0.024 ms
+(20 rows)
+
+### 5a. Fraza częsta „kar” — strona 1
+                                                                     QUERY PLAN                                                                     
+----------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=106.92..106.97 rows=20 width=106) (actual time=6.975..6.981 rows=50 loops=1)
+   Buffers: shared hit=2163
+   ->  Sort  (cost=106.92..106.97 rows=20 width=106) (actual time=6.975..6.978 rows=50 loops=1)
+         Sort Key: p.modified_at DESC, p.id DESC
+         Sort Method: top-N heapsort  Memory: 42kB
+         Buffers: shared hit=2163
+         ->  Hash Join  (cost=31.16..106.49 rows=20 width=106) (actual time=0.683..6.258 rows=3921 loops=1)
+               Hash Cond: (p.category_id = c.id)
+               Buffers: shared hit=2163
+               ->  Bitmap Heap Scan on product p  (cost=12.91..88.19 rows=20 width=74) (actual time=0.584..5.429 rows=3921 loops=1)
+                     Recheck Cond: ((name)::text ~~* '%kar%'::text)
+                     Heap Blocks: exact=2152
+                     Buffers: shared hit=2156
+                     ->  Bitmap Index Scan on ix_product_name_trgm  (cost=0.00..12.91 rows=20 width=0) (actual time=0.378..0.378 rows=3921 loops=1)
+                           Index Cond: ((name)::text ~~* '%kar%'::text)
+                           Buffers: shared hit=4
+               ->  Hash  (cost=12.00..12.00 rows=500 width=48) (actual time=0.095..0.096 rows=500 loops=1)
+                     Buckets: 1024  Batches: 1  Memory Usage: 49kB
+                     Buffers: shared hit=7
+                     ->  Seq Scan on category c  (cost=0.00..12.00 rows=500 width=48) (actual time=0.004..0.045 rows=500 loops=1)
+                           Buffers: shared hit=7
+ Planning:
+   Buffers: shared hit=26
+ Planning Time: 0.679 ms
+ Execution Time: 7.040 ms
+(25 rows)
+
+### 5b. Fraza częsta „kar” — licznik
+                                                               QUERY PLAN                                                               
+----------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=88.24..88.25 rows=1 width=8) (actual time=3.806..3.806 rows=1 loops=1)
+   Buffers: shared hit=2156
+   ->  Bitmap Heap Scan on product p  (cost=12.91..88.19 rows=20 width=0) (actual time=0.530..3.642 rows=3921 loops=1)
+         Recheck Cond: ((name)::text ~~* '%kar%'::text)
+         Heap Blocks: exact=2152
+         Buffers: shared hit=2156
+         ->  Bitmap Index Scan on ix_product_name_trgm  (cost=0.00..12.91 rows=20 width=0) (actual time=0.324..0.324 rows=3921 loops=1)
+               Index Cond: ((name)::text ~~* '%kar%'::text)
+               Buffers: shared hit=4
+ Planning:
+   Buffers: shared hit=1
+ Planning Time: 0.077 ms
+ Execution Time: 3.817 ms
+(13 rows)
+
+### 5c. Fraza rzadka „karomi” — strona 1
+                                                                    QUERY PLAN                                                                    
+--------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=145.35..145.40 rows=20 width=106) (actual time=0.565..0.567 rows=19 loops=1)
+   Buffers: shared hit=51
+   ->  Sort  (cost=145.35..145.40 rows=20 width=106) (actual time=0.564..0.566 rows=19 loops=1)
+         Sort Key: p.modified_at DESC, p.id DESC
+         Sort Method: quicksort  Memory: 28kB
+         Buffers: shared hit=51
+         ->  Hash Join  (cost=69.59..144.92 rows=20 width=106) (actual time=0.528..0.557 rows=19 loops=1)
+               Hash Cond: (p.category_id = c.id)
+               Buffers: shared hit=51
+               ->  Bitmap Heap Scan on product p  (cost=51.34..126.61 rows=20 width=74) (actual time=0.426..0.451 rows=19 loops=1)
+                     Recheck Cond: ((name)::text ~~* '%karomi%'::text)
+                     Rows Removed by Index Recheck: 6
+                     Heap Blocks: exact=25
+                     Buffers: shared hit=44
+                     ->  Bitmap Index Scan on ix_product_name_trgm  (cost=0.00..51.33 rows=20 width=0) (actual time=0.419..0.420 rows=25 loops=1)
+                           Index Cond: ((name)::text ~~* '%karomi%'::text)
+                           Buffers: shared hit=19
+               ->  Hash  (cost=12.00..12.00 rows=500 width=48) (actual time=0.099..0.099 rows=500 loops=1)
+                     Buckets: 1024  Batches: 1  Memory Usage: 49kB
+                     Buffers: shared hit=7
+                     ->  Seq Scan on category c  (cost=0.00..12.00 rows=500 width=48) (actual time=0.003..0.050 rows=500 loops=1)
+                           Buffers: shared hit=7
+ Planning:
+   Buffers: shared hit=10
+ Planning Time: 0.173 ms
+ Execution Time: 0.582 ms
+(26 rows)
+
+### 5d. Fraza rzadka „karomi” — licznik
+                                                              QUERY PLAN                                                              
+--------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=126.66..126.67 rows=1 width=8) (actual time=0.399..0.400 rows=1 loops=1)
+   Buffers: shared hit=44
+   ->  Bitmap Heap Scan on product p  (cost=51.34..126.61 rows=20 width=0) (actual time=0.376..0.398 rows=19 loops=1)
+         Recheck Cond: ((name)::text ~~* '%karomi%'::text)
+         Rows Removed by Index Recheck: 6
+         Heap Blocks: exact=25
+         Buffers: shared hit=44
+         ->  Bitmap Index Scan on ix_product_name_trgm  (cost=0.00..51.33 rows=20 width=0) (actual time=0.372..0.372 rows=25 loops=1)
+               Index Cond: ((name)::text ~~* '%karomi%'::text)
+               Buffers: shared hit=19
+ Planning:
+   Buffers: shared hit=1
+ Planning Time: 0.082 ms
+ Execution Time: 0.416 ms
+(14 rows)
+
+### 6a. EAN dokładny — strona 1
+                                                                  QUERY PLAN                                                                  
+----------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=16.77..16.77 rows=1 width=106) (actual time=0.022..0.023 rows=1 loops=1)
+   Buffers: shared hit=7
+   ->  Sort  (cost=16.77..16.77 rows=1 width=106) (actual time=0.022..0.022 rows=1 loops=1)
+         Sort Key: p.modified_at DESC, p.id DESC
+         Sort Method: quicksort  Memory: 25kB
+         Buffers: shared hit=7
+         ->  Nested Loop  (cost=0.69..16.76 rows=1 width=106) (actual time=0.020..0.020 rows=1 loops=1)
+               Buffers: shared hit=7
+               ->  Index Scan using product_ean_key on product p  (cost=0.42..8.44 rows=1 width=74) (actual time=0.016..0.016 rows=1 loops=1)
+                     Index Cond: ((ean)::text = '7921227567899'::text)
+                     Buffers: shared hit=4
+               ->  Index Scan using category_pkey on category c  (cost=0.27..8.29 rows=1 width=48) (actual time=0.002..0.002 rows=1 loops=1)
+                     Index Cond: (id = p.category_id)
+                     Buffers: shared hit=3
+ Planning:
+   Buffers: shared hit=9
+ Planning Time: 0.109 ms
+ Execution Time: 0.032 ms
+(18 rows)
+
+### 6b. Prefiks EAN (7 cyfr) — strona 1
+                                                                  QUERY PLAN                                                                  
+----------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=16.77..16.78 rows=1 width=106) (actual time=0.010..0.011 rows=1 loops=1)
+   Buffers: shared hit=7
+   ->  Sort  (cost=16.77..16.78 rows=1 width=106) (actual time=0.010..0.010 rows=1 loops=1)
+         Sort Key: p.modified_at DESC, p.id DESC
+         Sort Method: quicksort  Memory: 25kB
+         Buffers: shared hit=7
+         ->  Nested Loop  (cost=0.69..16.76 rows=1 width=106) (actual time=0.007..0.008 rows=1 loops=1)
+               Buffers: shared hit=7
+               ->  Index Scan using product_ean_key on product p  (cost=0.42..8.44 rows=1 width=74) (actual time=0.005..0.005 rows=1 loops=1)
+                     Index Cond: (((ean)::text >= '7921227'::text) AND ((ean)::text < '7921228'::text))
+                     Buffers: shared hit=4
+               ->  Index Scan using category_pkey on category c  (cost=0.27..8.29 rows=1 width=48) (actual time=0.001..0.001 rows=1 loops=1)
+                     Index Cond: (id = p.category_id)
+                     Buffers: shared hit=3
+ Planning:
+   Buffers: shared hit=9
+ Planning Time: 0.131 ms
+ Execution Time: 0.021 ms
+(18 rows)
+
+### 7a. Kategoria + status + wartość — strona 1
+                                                                                                       QUERY PLAN                                                                                                        
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=5624.15..5629.90 rows=50 width=106) (actual time=19.962..23.175 rows=50 loops=1)
+   Buffers: shared hit=3243
+   ->  Gather Merge  (cost=5624.15..5635.88 rows=102 width=106) (actual time=19.961..23.171 rows=50 loops=1)
+         Workers Planned: 1
+         Workers Launched: 1
+         Buffers: shared hit=3243
+         ->  Sort  (cost=4624.14..4624.40 rows=102 width=106) (actual time=17.908..17.914 rows=44 loops=2)
+               Sort Key: p.modified_at DESC, p.id DESC
+               Sort Method: top-N heapsort  Memory: 44kB
+               Buffers: shared hit=3243
+               Worker 0:  Sort Method: top-N heapsort  Memory: 43kB
+               ->  Hash Join  (cost=132.01..4620.76 rows=102 width=106) (actual time=5.290..17.393 rows=2688 loops=2)
+                     Hash Cond: (p.category_id = c.id)
+                     Buffers: shared hit=3228
+                     ->  Hash Semi Join  (cost=101.01..4587.66 rows=288 width=74) (actual time=5.063..16.700 rows=3139 loops=2)
+                           Hash Cond: (p.id = v.product_id)
+                           Buffers: shared hit=3152
+                           ->  Parallel Seq Scan on product p  (cost=0.00..4382.59 rows=35541 width=74) (actual time=0.006..8.418 rows=29998 loops=2)
+                                 Filter: ((status)::text = 'DRAFT'::text)
+                                 Rows Removed by Filter: 70002
+                                 Buffers: shared hit=2912
+                           ->  Hash  (cost=80.78..80.78 rows=1618 width=8) (actual time=5.034..5.035 rows=23068 loops=2)
+                                 Buckets: 32768 (originally 2048)  Batches: 1 (originally 1)  Memory Usage: 1158kB
+                                 Buffers: shared hit=240
+                                 ->  Index Only Scan Backward using ix_pav_attribute_dict_value_product on product_attribute_value v  (cost=0.42..80.78 rows=1618 width=8) (actual time=0.036..2.403 rows=23068 loops=2)
+                                       Index Cond: ((attribute_id = 30) AND (dict_value_id = 49251))
+                                       Heap Fetches: 0
+                                       Buffers: shared hit=240
+                     ->  Hash  (cost=28.79..28.79 rows=177 width=56) (actual time=0.184..0.185 rows=175 loops=2)
+                           Buckets: 1024  Batches: 1  Memory Usage: 25kB
+                           Buffers: shared hit=28
+                           ->  Hash Join  (cost=15.46..28.79 rows=177 width=56) (actual time=0.092..0.162 rows=175 loops=2)
+                                 Hash Cond: (c.id = category.id)
+                                 Buffers: shared hit=28
+                                 ->  Seq Scan on category c  (cost=0.00..12.00 rows=500 width=48) (actual time=0.008..0.033 rows=500 loops=2)
+                                       Buffers: shared hit=14
+                                 ->  Hash  (cost=13.25..13.25 rows=177 width=8) (actual time=0.076..0.076 rows=175 loops=2)
+                                       Buckets: 1024  Batches: 1  Memory Usage: 15kB
+                                       Buffers: shared hit=14
+                                       ->  Seq Scan on category  (cost=0.00..13.25 rows=177 width=8) (actual time=0.004..0.056 rows=175 loops=2)
+                                             Filter: ((path)::text ~~ '/2/%'::text)
+                                             Rows Removed by Filter: 325
+                                             Buffers: shared hit=14
+ Planning:
+   Buffers: shared hit=62
+ Planning Time: 0.594 ms
+ Execution Time: 23.206 ms
+(47 rows)
+
+### 7b. Kategoria + status + wartość — licznik
+                                                                                                   QUERY PLAN                                                                                                   
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize Aggregate  (cost=5604.25..5604.26 rows=1 width=8) (actual time=18.325..21.167 rows=1 loops=1)
+   Buffers: shared hit=3199
+   ->  Gather  (cost=5604.14..5604.25 rows=1 width=8) (actual time=17.939..21.162 rows=2 loops=1)
+         Workers Planned: 1
+         Workers Launched: 1
+         Buffers: shared hit=3199
+         ->  Partial Aggregate  (cost=4604.14..4604.15 rows=1 width=8) (actual time=16.207..16.210 rows=1 loops=2)
+               Buffers: shared hit=3199
+               ->  Hash Join  (cost=116.47..4603.89 rows=102 width=0) (actual time=4.489..16.090 rows=2688 loops=2)
+                     Hash Cond: (p.category_id = category.id)
+                     Buffers: shared hit=3199
+                     ->  Hash Semi Join  (cost=101.01..4587.66 rows=288 width=8) (actual time=4.372..15.595 rows=3139 loops=2)
+                           Hash Cond: (p.id = v.product_id)
+                           Buffers: shared hit=3152
+                           ->  Parallel Seq Scan on product p  (cost=0.00..4382.59 rows=35541 width=16) (actual time=0.005..8.081 rows=29998 loops=2)
+                                 Filter: ((status)::text = 'DRAFT'::text)
+                                 Rows Removed by Filter: 70002
+                                 Buffers: shared hit=2912
+                           ->  Hash  (cost=80.78..80.78 rows=1618 width=8) (actual time=4.342..4.344 rows=23068 loops=2)
+                                 Buckets: 32768 (originally 2048)  Batches: 1 (originally 1)  Memory Usage: 1158kB
+                                 Buffers: shared hit=240
+                                 ->  Index Only Scan using ix_pav_attribute_dict_value_product on product_attribute_value v  (cost=0.42..80.78 rows=1618 width=8) (actual time=0.034..2.048 rows=23068 loops=2)
+                                       Index Cond: ((attribute_id = 30) AND (dict_value_id = 49251))
+                                       Heap Fetches: 0
+                                       Buffers: shared hit=240
+                     ->  Hash  (cost=13.25..13.25 rows=177 width=8) (actual time=0.078..0.078 rows=175 loops=2)
+                           Buckets: 1024  Batches: 1  Memory Usage: 15kB
+                           Buffers: shared hit=14
+                           ->  Seq Scan on category  (cost=0.00..13.25 rows=177 width=8) (actual time=0.011..0.058 rows=175 loops=2)
+                                 Filter: ((path)::text ~~ '/2/%'::text)
+                                 Rows Removed by Filter: 325
+                                 Buffers: shared hit=14
+ Planning:
+   Buffers: shared hit=25
+ Planning Time: 0.352 ms
+ Execution Time: 21.201 ms
+(36 rows)
+
+### 8a. Strona 100 — brak filtrów
+                                                                             QUERY PLAN                                                                             
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=565.27..570.97 rows=50 width=106) (actual time=4.756..4.796 rows=50 loops=1)
+   Buffers: shared hit=5874
+   ->  Nested Loop  (cost=0.70..22811.33 rows=200000 width=106) (actual time=0.015..4.655 rows=5000 loops=1)
+         Buffers: shared hit=5874
+         ->  Index Scan Backward using ix_product_modified_id on product p  (cost=0.42..17736.06 rows=200000 width=74) (actual time=0.006..2.819 rows=5000 loops=1)
+               Buffers: shared hit=5040
+         ->  Memoize  (cost=0.28..0.30 rows=1 width=48) (actual time=0.000..0.000 rows=1 loops=5000)
+               Cache Key: p.category_id
+               Cache Mode: logical
+               Hits: 4722  Misses: 278  Evictions: 0  Overflows: 0  Memory Usage: 44kB
+               Buffers: shared hit=834
+               ->  Index Scan using category_pkey on category c  (cost=0.27..0.29 rows=1 width=48) (actual time=0.001..0.001 rows=1 loops=278)
+                     Index Cond: (id = p.category_id)
+                     Buffers: shared hit=834
+ Planning:
+   Buffers: shared hit=9
+ Planning Time: 0.208 ms
+ Execution Time: 4.816 ms
+(18 rows)
+
+### 8b. Strona 100 — największa kategoria, sortowanie po nazwie
+                                                                          QUERY PLAN                                                                          
+--------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=1861.57..1880.37 rows=50 width=106) (actual time=10.614..10.709 rows=50 loops=1)
+   Buffers: shared hit=15394
+   ->  Nested Loop  (cost=0.99..26613.04 rows=70800 width=106) (actual time=0.015..10.567 rows=5000 loops=1)
+         Buffers: shared hit=15394
+         ->  Nested Loop  (cost=0.70..24763.91 rows=70800 width=82) (actual time=0.012..9.235 rows=5000 loops=1)
+               Buffers: shared hit=15070
+               ->  Index Scan using ix_product_name_id on product p  (cost=0.42..19687.90 rows=200000 width=74) (actual time=0.006..5.480 rows=14145 loops=1)
+                     Buffers: shared hit=14233
+               ->  Memoize  (cost=0.28..0.30 rows=1 width=8) (actual time=0.000..0.000 rows=0 loops=14145)
+                     Cache Key: p.category_id
+                     Cache Mode: logical
+                     Hits: 13866  Misses: 279  Evictions: 0  Overflows: 0  Memory Usage: 24kB
+                     Buffers: shared hit=837
+                     ->  Index Scan using category_pkey on category  (cost=0.27..0.29 rows=1 width=8) (actual time=0.001..0.001 rows=0 loops=279)
+                           Index Cond: (id = p.category_id)
+                           Filter: ((path)::text ~~ '/2/%'::text)
+                           Rows Removed by Filter: 1
+                           Buffers: shared hit=837
+         ->  Memoize  (cost=0.28..0.30 rows=1 width=48) (actual time=0.000..0.000 rows=1 loops=5000)
+               Cache Key: p.category_id
+               Cache Mode: logical
+               Hits: 4892  Misses: 108  Evictions: 0  Overflows: 0  Memory Usage: 18kB
+               Buffers: shared hit=324
+               ->  Index Scan using category_pkey on category c  (cost=0.27..0.29 rows=1 width=48) (actual time=0.001..0.001 rows=1 loops=108)
+                     Index Cond: (id = p.category_id)
+                     Buffers: shared hit=324
+ Planning:
+   Buffers: shared hit=30
+ Planning Time: 0.419 ms
+ Execution Time: 10.732 ms
+(30 rows)
+
+### 8c. Strona 100 — najpopularniejsza wartość, sortowanie po nazwie
+                                                                                                QUERY PLAN                                                                                                
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=5711.30..5711.30 rows=1 width=106) (actual time=63.850..63.860 rows=50 loops=1)
+   Buffers: shared hit=3040
+   ->  Sort  (cost=5707.25..5711.30 rows=1618 width=106) (actual time=63.404..63.714 rows=5000 loops=1)
+         Sort Key: p.name, p.id
+         Sort Method: top-N heapsort  Memory: 2134kB
+         Buffers: shared hit=3040
+         ->  Hash Join  (cost=119.26..5621.01 rows=1618 width=106) (actual time=4.225..38.963 rows=23068 loops=1)
+               Hash Cond: (p.category_id = c.id)
+               Buffers: shared hit=3037
+               ->  Hash Semi Join  (cost=101.01..5598.48 rows=1618 width=74) (actual time=4.109..35.729 rows=23068 loops=1)
+                     Hash Cond: (p.id = v.product_id)
+                     Buffers: shared hit=3030
+                     ->  Seq Scan on product p  (cost=0.00..4912.00 rows=200000 width=74) (actual time=0.002..10.122 rows=200000 loops=1)
+                           Buffers: shared hit=2912
+                     ->  Hash  (cost=80.78..80.78 rows=1618 width=8) (actual time=4.086..4.087 rows=23068 loops=1)
+                           Buckets: 32768 (originally 2048)  Batches: 1 (originally 1)  Memory Usage: 1158kB
+                           Buffers: shared hit=118
+                           ->  Index Only Scan using ix_pav_attribute_dict_value_product on product_attribute_value v  (cost=0.42..80.78 rows=1618 width=8) (actual time=0.007..2.018 rows=23068 loops=1)
+                                 Index Cond: ((attribute_id = 30) AND (dict_value_id = 49251))
+                                 Heap Fetches: 0
+                                 Buffers: shared hit=118
+               ->  Hash  (cost=12.00..12.00 rows=500 width=48) (actual time=0.111..0.112 rows=500 loops=1)
+                     Buckets: 1024  Batches: 1  Memory Usage: 49kB
+                     Buffers: shared hit=7
+                     ->  Seq Scan on category c  (cost=0.00..12.00 rows=500 width=48) (actual time=0.005..0.052 rows=500 loops=1)
+                           Buffers: shared hit=7
+ Planning:
+   Buffers: shared hit=25
+ Planning Time: 0.392 ms
+ Execution Time: 63.999 ms
+(30 rows)
+
+### 9. Podpowiedzi — słownik 25 000 wartości, fraza „ka”
+                                                           QUERY PLAN                                                           
+--------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=1370.06..1370.11 rows=20 width=39) (actual time=5.550..5.553 rows=20 loops=1)
+   Buffers: shared hit=486
+   ->  Sort  (cost=1370.06..1382.00 rows=4777 width=39) (actual time=5.549..5.550 rows=20 loops=1)
+         Sort Key: (((normalized_value)::text ~~ 'ka%'::text)) DESC, normalized_value, id
+         Sort Method: top-N heapsort  Memory: 27kB
+         Buffers: shared hit=486
+         ->  Seq Scan on dictionary_value  (cost=0.00..1242.94 rows=4777 width=39) (actual time=0.006..4.796 rows=4843 loops=1)
+               Filter: (((normalized_value)::text ~~ '%ka%'::text) AND (dictionary_id = 1))
+               Rows Removed by Filter: 45157
+               Buffers: shared hit=481
+ Planning:
+   Buffers: shared hit=52
+ Planning Time: 0.289 ms
+ Execution Time: 5.564 ms
+(14 rows)
+
