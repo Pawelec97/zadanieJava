@@ -25,8 +25,8 @@ testy `backend/src/test/java/com/pawelec97/catalog/` jako `…/test/`.
 
 ## Phase 1: Setup
 
-- [ ] T001 [P] Zależności frontu w `frontend/package.json`: `@mantine/core`, `@mantine/hooks` (bez `@mantine/dates` — daty formatujemy przez `Intl`), `@tanstack/react-query`, `react-router`, dev: `vitest`, `postcss-preset-mantine`, `postcss-simple-vars`; skrypt `test`; `frontend/postcss.config.cjs` wg dokumentacji Mantine
-- [ ] T002 [P] `…/catalog/ApiExceptionHandler.java` (`@RestControllerAdvice`): `ListParametersException` i `ProductValidationException` → `400` `ProblemDetail` z właściwością `errors` (mapa pole → kod), zgodnie z contracts/api.md
+- [X] T001 [P] Zależności frontu w `frontend/package.json`: `@mantine/core`, `@mantine/hooks` (bez `@mantine/dates` — daty formatujemy przez `Intl`), `@tanstack/react-query`, `react-router`, dev: `vitest`, `postcss-preset-mantine`, `postcss-simple-vars`; skrypt `test`; `frontend/postcss.config.cjs` wg dokumentacji Mantine
+- [X] T002 [P] `…/catalog/ApiExceptionHandler.java` (`@RestControllerAdvice`): `ListParametersException` i `ProductValidationException` → `400` `ProblemDetail` z właściwością `errors` (mapa pole → kod), zgodnie z contracts/api.md
 
 **Commit**: `chore: frontend deps and problem-detail error handling`
 
@@ -34,8 +34,8 @@ testy `backend/src/test/java/com/pawelec97/catalog/` jako `…/test/`.
 
 ## Phase 2: Foundational
 
-- [ ] T003 Migracja `backend/src/main/resources/db/migration/V4__list_indexes.sql`: `pg_trgm` i indeksy z data-model.md „Migracja V4” (`product.name` GIN trigram, `product(name, id)`, `product(modified_at, id)`) + `ANALYZE product`
-- [ ] T004 `frontend/src/main.tsx`: `MantineProvider`, `QueryClientProvider`, `BrowserRouter` z trasą `/` → `ProductListPage`; `frontend/src/api.ts`: `fetchJson` (rzuca błąd z `ProblemDetail`), typy z contracts/api.md; usunięcie `App.tsx` (komunikat ładowania przenosi się do `ProductListPage` — contracts/readiness.md z 001 nadal obowiązuje)
+- [X] T003 Migracja `backend/src/main/resources/db/migration/V4__list_indexes.sql`: `pg_trgm` i indeksy z data-model.md „Migracja V4” (`product.name` GIN trigram, `product(name, id)`, `product(modified_at, id)`) + `ANALYZE product`
+- [X] T004 `frontend/src/main.tsx`: `MantineProvider`, `QueryClientProvider`, `BrowserRouter` z trasą `/` → `ProductListPage`; `frontend/src/api.ts`: `fetchJson` (rzuca błąd z `ProblemDetail`), typy z contracts/api.md; usunięcie `App.tsx` (komunikat ładowania przenosi się do `ProductListPage` — contracts/readiness.md z 001 nadal obowiązuje)
 
 **Checkpoint**: aplikacja startuje z `V4`, front renderuje pustą stronę z Mantine.
 **Commit**: `feat(list): list indexes and frontend shell`
