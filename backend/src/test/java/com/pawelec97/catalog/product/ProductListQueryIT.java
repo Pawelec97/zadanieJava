@@ -212,6 +212,95 @@ class ProductListQueryIT {
                 .satisfies(e -> assertThat(((ListParametersException) e).errors()).containsEntry("status", "NOT_ALLOWED"));
     }
 
+    // --- US4: filtr wartości słownikowej ---
+
+    static final long PUB = 930_001;       // słownikowy, wielowartościowy
+    static final long PUB2 = 930_002;      // słownikowy, ten sam słownik
+    static final long TEXT_ATTR = 930_003;
+    static final long ZNAK = 930_001;
+    static final long REBIS = 930_002;
+    static final long BAZNA = 930_003;
+
+    /** Atrybuty przypisane do liścia, żeby wartości były poprawne także względem modelu z 001. */
+    private void dictionaryFixture() {
+        jdbc.update("INSERT INTO dictionary (id, name) VALUES (930001, 'Wydawcy IT')");
+        jdbc.update("""
+                INSERT INTO dictionary_value (id, dictionary_id, value, normalized_value) VALUES
+                  (930001, 930001, 'Znak', 'znak'), (930002, 930001, 'Rebis', 'rebis'), (930003, 930001, 'Bazna', 'bazna')
+                """);
+        jdbc.update("""
+                INSERT INTO attribute (id, code, name, type, multi_value, dictionary_id) VALUES
+                  (930001, 'PUB_IT', 'Wydawnictwo', 'DICTIONARY', true, 930001),
+                  (930002, 'PUB2_IT', 'Wydawca', 'DICTIONARY', false, 930001),
+                  (930003, 'TEXT_IT', 'Opis', 'TEXT', false, NULL)
+                """);
+        insertProduct(920_401, "Z dwoma wydawcami", SAME_MOMENT);
+        insertProduct(920_402, "Znak w innym atrybucie", SAME_MOMENT);
+        insertProduct(920_403, "Tylko Rebis", SAME_MOMENT);
+        insertValue(920_401, PUB, ZNAK);
+        insertValue(920_401, PUB, REBIS);
+        insertValue(920_402, PUB2, ZNAK);
+        insertValue(920_403, PUB, REBIS);
+    }
+
+    @Test
+    void dictionaryFilterMatchesValueInThatAttributeOnlyAndWithoutDuplicateRows() {
+        dictionaryFixture();
+
+        assertThat(idsFor(Map.of("attributeId", "930001", "valueId", "930001"))).containsExactly(920_401L);
+        assertThat(idsFor(Map.of("attributeId", "930002", "valueId", "930001"))).containsExactly(920_402L);
+        ProductListResult rebis = query.find(criteria(Map.of("attributeId", "930001", "valueId", "930002")));
+        assertThat(rebis.items()).extracting(ProductListItem::id).containsExactlyInAnyOrder(920_401L, 920_403L);
+        assertThat(rebis.total()).isEqualTo(2);   // wielowartościowy atrybut nie mnoży wierszy ani licznika
+    }
+
+    @Test
+    void dictionaryFilterCombinesWithCategory() {
+        dictionaryFixture();
+        categoryFixture();
+        insertValue(920_201, PUB, ZNAK);
+
+        assertThat(idsFor(Map.of("attributeId", "930001", "valueId", "930001", "categoryId", "93009")))
+                .containsExactly(920_201L);
+    }
+
+    @Test
+    void invalidDictionaryFilterIsRejected() {
+        dictionaryFixture();
+        jdbc.update("INSERT INTO dictionary (id, name) VALUES (930002, 'Inny słownik')");
+        jdbc.update("INSERT INTO dictionary_value (id, dictionary_id, value, normalized_value) VALUES (930009, 930002, 'Obcy', 'obcy')");
+
+        assertThat(errorsFor(Map.of("attributeId", "930001"))).containsEntry("valueId", "ATTRIBUTE_AND_VALUE_REQUIRED_TOGETHER");
+        assertThat(errorsFor(Map.of("attributeId", "930001", "valueId", "930009")))
+                .containsEntry("valueId", "VALUE_NOT_IN_DICTIONARY");
+        assertThat(errorsFor(Map.of("attributeId", "930003", "valueId", "930001")))
+                .containsEntry("attributeId", "NOT_DICTIONARY_ATTRIBUTE");
+        assertThat(errorsFor(Map.of("attributeId", "999999999", "valueId", "930001")))
+                .containsEntry("attributeId", "NOT_FOUND");
+    }
+
+    private Map<String, String> errorsFor(Map<String, String> params) {
+        try {
+            query.find(criteria(params));
+        } catch (ListParametersException e) {
+            return e.errors();
+        }
+        throw new AssertionError("Expected ListParametersException for " + params);
+    }
+
+    private List<Long> idsFor(Map<String, String> params) {
+        Map<String, String> withSize = new HashMap<>(params);
+        withSize.put("size", "100");
+        return query.find(criteria(withSize)).items().stream().map(ProductListItem::id).toList();
+    }
+
+    private void insertValue(long productId, long attributeId, long dictValueId) {
+        jdbc.update("""
+                INSERT INTO product_attribute_value (id, product_id, attribute_id, dict_value_id)
+                VALUES (nextval('product_attribute_value_seq'), ?, ?, ?)
+                """, productId, attributeId, dictValueId);
+    }
+
     // --- US5: sortowanie z id jako tiebreakerem ---
 
     @Test

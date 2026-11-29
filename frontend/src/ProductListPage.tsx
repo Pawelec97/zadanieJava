@@ -2,8 +2,17 @@ import { Alert, Badge, Container, Group, Loader, Pagination, Select, Table, Text
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo } from 'react'
 import { useLocation, useSearchParams } from 'react-router'
-import { ApiError, type CategoryOption, fetchJson, isBackendStarting, type ProductListResult } from './api'
+import {
+  ApiError,
+  type AttributeOption,
+  type CategoryOption,
+  fetchJson,
+  isBackendStarting,
+  type ProductListResult,
+  type ValueOption,
+} from './api'
 import CategoryStatusFilters from './CategoryStatusFilters'
+import DictionaryFilter from './DictionaryFilter'
 import {
   type ListState,
   PAGE_SIZES,
@@ -85,12 +94,42 @@ function ProductListPage() {
     }
   }, [categoryUnknown, state, setSearchParams])
 
+  const attributes = useQuery({
+    queryKey: ['attributes'],
+    queryFn: ({ signal }) => fetchJson<AttributeOption[]>('/api/attributes?type=DICTIONARY', signal),
+    staleTime: Infinity,
+  })
+  // Para (atrybut, wartość) z linku: etykieta do pola i sprawdzenie, czy wartość należy do słownika atrybutu.
+  const hasDictionaryFilter = state.attributeId !== undefined && state.valueId !== undefined
+  const dictionaryValue = useQuery({
+    queryKey: ['dictionaryValue', state.attributeId, state.valueId],
+    queryFn: ({ signal }) =>
+      fetchJson<ValueOption>(`/api/attributes/${state.attributeId}/values/${state.valueId}`, signal),
+    enabled: hasDictionaryFilter,
+    staleTime: Infinity,
+    retry: (_count, error) => isBackendStarting(error),
+  })
+  const dictionaryInvalid = hasDictionaryFilter && dictionaryValue.isError && !isBackendStarting(dictionaryValue.error)
+
+  useEffect(() => {
+    if (dictionaryInvalid) {
+      setSearchParams(toSearchParams({ ...state, attributeId: undefined, valueId: undefined }), {
+        replace: true,
+        state: { warnings: ['Wartość słownika z linku nie pasuje do atrybutu — pominięto filtr słownikowy.'] },
+      })
+    }
+  }, [dictionaryInvalid, state, setSearchParams])
+
   const apiQuery = toSearchParams(state).toString()
   const query = useQuery({
     queryKey: ['products', apiQuery],
     queryFn: ({ signal }) => fetchJson<ProductListResult>(`/api/products?${apiQuery}`, signal),
     placeholderData: keepPreviousData, // przy zmianie strony tabela nie „mruga”
-    enabled: warnings.length === 0 && !categoryUnknown && !categoryPending,
+    enabled:
+      warnings.length === 0 &&
+      !categoryUnknown &&
+      !categoryPending &&
+      (!hasDictionaryFilter || dictionaryValue.isSuccess),
   })
 
   const result = query.data
@@ -127,6 +166,13 @@ function ProductListPage() {
           status={state.status}
           onCategory={(categoryId) => navigate({ categoryId })}
           onStatus={(status) => navigate({ status })}
+        />
+        <DictionaryFilter
+          attributes={attributes.data}
+          attributeId={state.attributeId}
+          valueId={state.valueId}
+          valueLabel={dictionaryValue.data?.value}
+          onChange={(filter) => navigate({ attributeId: filter?.attributeId, valueId: filter?.valueId })}
         />
       </Group>
 

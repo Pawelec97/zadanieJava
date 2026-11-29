@@ -115,10 +115,10 @@ testy `backend/src/test/java/com/pawelec97/catalog/` jako `…/test/`.
 **Goal**: wybór atrybutu słownikowego, podpowiedzi z dużego słownika, filtr bez duplikatów wierszy.
 **Independent Test**: scenariusze US4 w `ProductListQueryIT` + ręcznie podpowiedzi (quickstart §2).
 
-- [ ] T023 [US4] `…/catalog/attribute/AttributeController.java`: `GET /api/attributes?type=DICTIONARY` i `GET /api/attributes/{id}/values?q=&limit=` (research R9, contracts/api.md; fraza przez `DictionaryNormalizer`, ≥ 2 znaki, ≤ 20 wyników, najpierw prefiks)
-- [ ] T024 [US4] W `ProductListCriteria.java` i `ProductListQuery.java`: `attributeId` + `valueId` (oba albo żaden; atrybut słownikowy; wartość z jego słownika) jako `EXISTS` po `product_attribute_value` (research R5)
-- [ ] T025 [US4] W `ProductListQueryIT.java`: produkt z wartością w atrybucie wielowartościowym pojawia się raz; ta sama wartość w innym atrybucie tego słownika nie pasuje; łączenie z kategorią; błędy `VALUE_NOT_IN_DICTIONARY` i `ATTRIBUTE_AND_VALUE_REQUIRED_TOGETHER`
-- [ ] T026 [US4] W `ProductListPage.tsx`: `Select` atrybutu słownikowego + `Autocomplete`/`Select` z wyszukiwaniem po API (debounce, anulowanie starych zapytań przez TanStack Query, etykieta wybranej wartości odtwarzana z linku)
+- [X] T023 [US4] `…/catalog/attribute/AttributeController.java`: `GET /api/attributes?type=DICTIONARY` i `GET /api/attributes/{id}/values?q=&limit=` (research R9, contracts/api.md; fraza przez `DictionaryNormalizer`, ≥ 2 znaki, ≤ 20 wyników, najpierw prefiks)
+- [X] T024 [US4] W `ProductListCriteria.java` i `ProductListQuery.java`: `attributeId` + `valueId` (oba albo żaden; atrybut słownikowy; wartość z jego słownika) jako `EXISTS` po `product_attribute_value` (research R5)
+- [X] T025 [US4] W `ProductListQueryIT.java`: produkt z wartością w atrybucie wielowartościowym pojawia się raz; ta sama wartość w innym atrybucie tego słownika nie pasuje; łączenie z kategorią; błędy `VALUE_NOT_IN_DICTIONARY` i `ATTRIBUTE_AND_VALUE_REQUIRED_TOGETHER`
+- [X] T026 [US4] W `ProductListPage.tsx`: `Select` atrybutu słownikowego + `Autocomplete`/`Select` z wyszukiwaniem po API (debounce, anulowanie starych zapytań przez TanStack Query, etykieta wybranej wartości odtwarzana z linku)
 
 **Commit**: `feat(list): dictionary value filter with autocomplete`
 

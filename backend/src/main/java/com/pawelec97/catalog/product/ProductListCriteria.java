@@ -9,7 +9,12 @@ import java.util.Set;
  * Parsowane z parametrów zapytania HTTP; nieprawidłowe wartości → {@link ListParametersException}.
  */
 public record ProductListCriteria(Search search, Long categoryId, ProductStatus status,
+                                  DictionaryFilter dictionaryFilter,
                                   Sort sort, Direction direction, int page, int size) {
+
+    /** Jedna para (atrybut słownikowy, wartość) — Clarifications Q3. */
+    public record DictionaryFilter(long attributeId, long valueId) {
+    }
 
     static final Set<Integer> ALLOWED_SIZES = Set.of(25, 50, 100);
     static final int DEFAULT_SIZE = 50;
@@ -114,10 +119,25 @@ public record ProductListCriteria(Search search, Long categoryId, ProductStatus 
             }
         }
 
+        DictionaryFilter dictionaryFilter = null;
+        boolean hasAttribute = blankToNull(params.get("attributeId")) != null;
+        boolean hasValue = blankToNull(params.get("valueId")) != null;
+        if (hasAttribute != hasValue) {
+            errors.put(hasAttribute ? "valueId" : "attributeId", "ATTRIBUTE_AND_VALUE_REQUIRED_TOGETHER");
+        } else if (hasAttribute) {
+            int attributeId = parseInt(params.get("attributeId"), 0, "attributeId", errors);
+            int valueId = parseInt(params.get("valueId"), 0, "valueId", errors);
+            if (attributeId >= 1 && valueId >= 1) {
+                dictionaryFilter = new DictionaryFilter(attributeId, valueId);
+            } else {
+                errors.putIfAbsent(attributeId < 1 ? "attributeId" : "valueId", "NOT_FOUND");
+            }
+        }
+
         if (!errors.isEmpty()) {
             throw new ListParametersException(errors);
         }
-        return new ProductListCriteria(search, categoryId, status, sort, direction, page, size);
+        return new ProductListCriteria(search, categoryId, status, dictionaryFilter, sort, direction, page, size);
     }
 
     private static Search parseSearch(String q, Map<String, String> errors) {

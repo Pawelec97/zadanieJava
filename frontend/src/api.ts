@@ -26,6 +26,18 @@ export interface CategoryOption {
   leaf: boolean
 }
 
+export interface AttributeOption {
+  id: number
+  code: string
+  name: string
+  dictionaryId: number
+}
+
+export interface ValueOption {
+  id: number
+  value: string
+}
+
 /** Błąd API; dla 400 niesie mapę `errors` z ProblemDetail (parametr/pole → kod). */
 export class ApiError extends Error {
   readonly status: number

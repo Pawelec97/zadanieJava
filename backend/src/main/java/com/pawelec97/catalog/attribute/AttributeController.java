@@ -1,0 +1,98 @@
+package com.pawelec97.catalog.attribute;
+
+import com.pawelec97.catalog.dictionary.DictionaryNormalizer;
+import com.pawelec97.catalog.product.ListParametersException;
+import com.pawelec97.catalog.product.ProductListQuery;
+import java.util.List;
+import java.util.Map;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
+
+/**
+ * Atrybuty słownikowe i podpowiedzi wartości do filtra listy (spec 002, US4, contracts/api.md).
+ */
+@RestController
+public class AttributeController {
+
+    static final int MIN_QUERY = 2;
+    static final int MAX_LIMIT = 20;
+
+    private final NamedParameterJdbcTemplate jdbc;
+
+    public AttributeController(NamedParameterJdbcTemplate jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    /** {@code GET /api/attributes?type=DICTIONARY} — atrybuty do wyboru w filtrze. */
+    @GetMapping("/api/attributes")
+    List<AttributeOption> attributes(@RequestParam(defaultValue = "DICTIONARY") AttributeType type) {
+        return jdbc.query("""
+                SELECT id, code, name, dictionary_id FROM attribute WHERE type = :type ORDER BY name, id
+                """, new MapSqlParameterSource("type", type.name()),
+                (rs, i) -> new AttributeOption(rs.getLong("id"), rs.getString("code"), rs.getString("name"),
+                        rs.getObject("dictionary_id", Long.class)));
+    }
+
+    /**
+     * {@code GET /api/attributes/{id}/values?q=&limit=} — podpowiedzi z dużego słownika (FR-009, research R9):
+     * dopasowanie po postaci znormalizowanej (ta sama reguła co unikalność słownika), najpierw wartości
+     * zaczynające się od frazy, maks. 20.
+     */
+    @GetMapping("/api/attributes/{id}/values")
+    List<ValueOption> values(@PathVariable long id, @RequestParam String q,
+                             @RequestParam(defaultValue = "20") int limit) {
+        long dictionaryId = dictionaryOf(id);
+        String normalized = DictionaryNormalizer.normalize(q);
+        if (normalized.codePointCount(0, normalized.length()) < MIN_QUERY) {
+            throw new ListParametersException(Map.of("q", "MIN_LENGTH_2"));
+        }
+        String escaped = ProductListQuery.escapeLike(normalized);
+        return jdbc.query("""
+                SELECT id, value FROM dictionary_value
+                WHERE dictionary_id = :dictionaryId AND normalized_value LIKE :contains ESCAPE '\\'
+                ORDER BY (normalized_value LIKE :prefix ESCAPE '\\') DESC, normalized_value, id
+                LIMIT :limit
+                """, new MapSqlParameterSource()
+                        .addValue("dictionaryId", dictionaryId)
+                        .addValue("contains", "%" + escaped + "%")
+                        .addValue("prefix", escaped + "%")
+                        .addValue("limit", Math.clamp(limit, 1, MAX_LIMIT)),
+                (rs, i) -> new ValueOption(rs.getLong("id"), rs.getString("value")));
+    }
+
+    /** {@code GET /api/attributes/{id}/values/{valueId}} — etykieta wartości z linku; 404, gdy spoza słownika atrybutu. */
+    @GetMapping("/api/attributes/{id}/values/{valueId}")
+    ValueOption value(@PathVariable long id, @PathVariable long valueId) {
+        long dictionaryId = dictionaryOf(id);
+        return jdbc.query("SELECT id, value FROM dictionary_value WHERE id = :valueId AND dictionary_id = :dictionaryId",
+                        new MapSqlParameterSource().addValue("valueId", valueId).addValue("dictionaryId", dictionaryId),
+                        (rs, i) -> new ValueOption(rs.getLong("id"), rs.getString("value")))
+                .stream().findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Value not in attribute dictionary"));
+    }
+
+    private long dictionaryOf(long attributeId) {
+        List<Map<String, Object>> rows = jdbc.queryForList(
+                "SELECT type, dictionary_id FROM attribute WHERE id = :id", new MapSqlParameterSource("id", attributeId));
+        if (rows.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Attribute not found");
+        }
+        Object dictionaryId = rows.getFirst().get("dictionary_id");
+        if (dictionaryId == null) {
+            throw new ListParametersException(Map.of("attributeId", "NOT_DICTIONARY_ATTRIBUTE"));
+        }
+        return ((Number) dictionaryId).longValue();
+    }
+
+    record AttributeOption(long id, String code, String name, Long dictionaryId) {
+    }
+
+    record ValueOption(long id, String value) {
+    }
+}

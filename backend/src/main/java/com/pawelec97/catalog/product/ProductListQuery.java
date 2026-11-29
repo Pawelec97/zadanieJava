@@ -1,5 +1,6 @@
 package com.pawelec97.catalog.product;
 
+import com.pawelec97.catalog.product.ProductListCriteria.DictionaryFilter;
 import com.pawelec97.catalog.product.ProductListCriteria.Search;
 import java.math.BigInteger;
 import java.time.Instant;
@@ -100,7 +101,41 @@ public class ProductListQuery {
             params.addValue("status", criteria.status().name());
         }
 
+        if (criteria.dictionaryFilter() != null) {
+            DictionaryFilter filter = criteria.dictionaryFilter();
+            checkDictionaryFilter(filter);
+            // EXISTS, nie JOIN (research R5): atrybut wielowartościowy nie mnoży wierszy; planer korzysta
+            // z indeksu częściowego (attribute_id, dict_value_id, product_id) z migracji V3.
+            conditions.add("""
+                    EXISTS (SELECT 1 FROM product_attribute_value v
+                            WHERE v.product_id = p.id AND v.attribute_id = :attributeId AND v.dict_value_id = :valueId)""");
+            params.addValue("attributeId", filter.attributeId());
+            params.addValue("valueId", filter.valueId());
+        }
+
         return conditions.isEmpty() ? "" : " WHERE " + String.join(" AND ", conditions);
+    }
+
+    /** Atrybut musi być słownikowy, a wartość — z jego słownika (contracts/api.md: kody błędów). */
+    private void checkDictionaryFilter(DictionaryFilter filter) {
+        List<Map<String, Object>> rows = jdbc.queryForList("""
+                SELECT a.dictionary_id AS attribute_dictionary, dv.dictionary_id AS value_dictionary
+                FROM attribute a
+                LEFT JOIN dictionary_value dv ON dv.id = :valueId
+                WHERE a.id = :attributeId
+                """, new MapSqlParameterSource()
+                .addValue("attributeId", filter.attributeId())
+                .addValue("valueId", filter.valueId()));
+        if (rows.isEmpty()) {
+            throw new ListParametersException(Map.of("attributeId", "NOT_FOUND"));
+        }
+        Object attributeDictionary = rows.getFirst().get("attribute_dictionary");
+        if (attributeDictionary == null) {
+            throw new ListParametersException(Map.of("attributeId", "NOT_DICTIONARY_ATTRIBUTE"));
+        }
+        if (!attributeDictionary.equals(rows.getFirst().get("value_dictionary"))) {
+            throw new ListParametersException(Map.of("valueId", "VALUE_NOT_IN_DICTIONARY"));
+        }
     }
 
     private String categoryPath(long categoryId) {
@@ -112,7 +147,8 @@ public class ProductListQuery {
         return paths.getFirst();
     }
 
-    static String escapeLike(String text) {
+    /** Znaki specjalne LIKE (%, _, \) dosłownie — wzorce budowane z tekstu użytkownika. */
+    public static String escapeLike(String text) {
         return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 
