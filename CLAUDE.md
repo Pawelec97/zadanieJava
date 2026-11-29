@@ -31,8 +31,11 @@ Szczegóły:
 7. Sortowanie zawsze z `id` jako tiebreakerem.
 
 ## Zasady pracy
-- Małe kroki, każdy kończy się działającą wersją. **Nie commituj sam** — Paweł robi review i commit.
-- Proponuj komunikaty commitów w konwencji `feat(scope): …`, `fix(scope): …`, `perf(scope): …`.
+- Małe kroki, każdy kończy się działającą wersją. **Commituj sam po każdej porcji, gdy testy
+  przechodzą** — Paweł robi review na historii; uwagi naprawiamy kolejnym commitem `fix(...)`.
+- Komunikaty w konwencji `feat(scope): …`, `fix(scope): …`, `perf(scope): …`, **bez dopisków**
+  (żadnego `Co-Authored-By` ani stopek).
+- Nigdy: `push`, `--amend`, rebase, przepisywanie historii, `--no-verify`.
 - Nie dodawaj abstrakcji „na przyszłość”, modułów, warstw ani infrastruktury ponad potrzeby zadania.
   W razie wątpliwości: zrób prościej i dopisz uproszczenie do `docs/context/readme-notes.md`.
 - Kluczowe decyzje architektoniczne podejmuje Paweł. Jeśli coś nie jest ustalone w `decisions.md`, zapytaj.

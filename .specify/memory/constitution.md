@@ -71,7 +71,8 @@ Uzasadnienie: rozwiązanie jest oceniane jako jeden dzień pracy, a autor tłuma
 
 - Małe kroki; każdy kończy się działającą wersją, a `docker compose up` działa przez cały czas.
 - Małe, opisowe commity bez squasha (`feat(scope): …`, `fix(scope): …`, `perf(scope): …`).
-  Commity robi autor po review — agent tylko proponuje komunikat.
+  Agent commituje po każdej porcji z zielonymi testami, bez dopisków w komunikacie; autor robi
+  review na historii, a uwagi trafiają jako kolejne commity. Bez push i przepisywania historii.
 - Kluczowe decyzje architektoniczne podejmuje autor; nieustalone kwestie są pytaniami, nie
   założeniami agenta.
 - Każdy fragment wygenerowany przez AI jest przeczytany i zrozumiany przed commitem; praca z AI
@@ -86,4 +87,4 @@ Uzasadnienie: rozwiązanie jest oceniane jako jeden dzień pracy, a autor tłuma
 - Każdy plan (`/speckit-plan`) i review zmiany sprawdza zgodność z zasadami I–V; odstępstwo
   wymaga uzasadnienia w planie.
 
-**Version**: 1.0.0 | **Ratified**: 2026-11-29 | **Last Amended**: 2026-11-29
+**Version**: 1.1.0 | **Ratified**: 2026-11-29 | **Last Amended**: 2026-11-29
