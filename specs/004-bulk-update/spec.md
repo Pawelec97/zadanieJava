@@ -15,6 +15,19 @@ pominięty; wyczyszczenie/niepoprawna wartość wymaganego w ACTIVE → pominię
 ta sama walidacja co formularz; wersja produktu podbijana. Wydajność: dziesiątki tysięcy w rozsądnym czasie,
 bez blokowania innych. Poza zakresem: „dodaj do istniejących”, cofanie, wiele instancji, harmonogram."
 
+## Clarifications
+
+### Session 2026-11-29
+
+- Q: Co z produktem zmienionym w formularzu po uruchomieniu operacji, zanim operacja do niego dotarła? → A: Operacja
+  stosuje wartość do aktualnego stanu produktu w chwili przetwarzania (zmiany innych pól zostają); kolizja w tej samej
+  chwili → jedno ponowienie, potem „nieudany: zmieniony równolegle”; formularz otwarty przed operacją dostaje konflikt.
+- Q: Czy zmiana masowa oferuje „wyczyść wartość”? → A: Tak, obok wyboru wartości; ACTIVE z wymaganym atrybutem
+  pomijane z powodem „wymagany dla produktu aktywnego” (decyzja 10).
+- Q: Co z ręcznym zaznaczeniem po zmianie filtrów? → A: Zmiana filtra czyści zaznaczenie z informacją („Wyczyszczono
+  zaznaczenie N produktów”); zmiana strony i sortowania — zaznaczenie zostaje.
+- Q: Jaki czas dla ~25 000 produktów jest akceptowalny? → A: ≤ 5 min (postęp co ≤ 5 s); operacja w tle.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Ustawienie wartości dla wszystkich produktów z filtra (Priority: P1)
@@ -130,7 +143,8 @@ specu 002/003.
 
 - **FR-001**: Lista MUST umożliwiać zaznaczanie pojedynczych produktów (zachowane między stronami i sortowaniami
   w obrębie tych samych filtrów) oraz zaznaczenie „wszystkich spełniających bieżące filtry” z ich liczbą.
-- **FR-002**: Zmiana filtrów MUST czyścić ręczne zaznaczenie z informacją dla użytkownika.
+- **FR-002**: Zmiana filtrów (fraza, kategoria, status, filtr słownikowy) MUST czyścić ręczne zaznaczenie
+  z informacją „Wyczyszczono zaznaczenie N produktów”; zmiana strony, rozmiaru strony i sortowania MUST NOT.
 - **FR-003**: Użytkownik MUST wybrać atrybut i wartość zgodną z typem atrybutu (wartość słownikowa z podpowiedzi
   słownika atrybutu) albo opcję „wyczyść wartość”; przed uruchomieniem MUST widzieć podsumowanie: atrybut,
   wartość i liczbę produktów.
@@ -152,8 +166,9 @@ specu 002/003.
 - **FR-010**: Dla atrybutu wielowartościowego ustawiana wartość MUST zastępować wszystkie dotychczasowe.
 - **FR-011**: Każda zmiana produktu MUST aktualizować jego kompletność, datę modyfikacji i wersję (zapis otwarty
   wcześniej w formularzu dostaje konflikt).
-- **FR-012**: Produkt zmieniony równolegle w trakcie operacji MUST NOT być nadpisany po cichu — jest liczony jako
-  nieudany z powodem „zmieniony równolegle” (albo zapis formularza dostaje konflikt).
+- **FR-012**: Operacja MUST stosować wartość do aktualnego stanu produktu w chwili jego przetwarzania (zmiany innych
+  pól wprowadzone po uruchomieniu zostają). Kolizja z zapisem w tej samej chwili MUST NOT nadpisać niczego po cichu:
+  operacja ponawia produkt raz, a przy ponownej kolizji liczy go jako nieudany z powodem „zmieniony równolegle”.
 - **FR-013**: Błąd przetwarzania jednego produktu MUST NOT przerywać operacji — produkt jest liczony jako nieudany.
 
 **Status i raport**
@@ -198,7 +213,6 @@ specu 002/003.
 
 - Reguły zapisu produktu, słownika i kryteria listy pochodzą ze speców 001–003; zmiana masowa nie wprowadza
   własnych reguł produktu.
-- Opcja „wyczyść wartość” jest dostępna (decyzja 10 opisuje jej skutki dla ACTIVE).
 - Jedna instancja systemu; jedna operacja przetwarzana naraz (kolejka). Wiele instancji, wznawianie przerwanych
   i cofanie operacji — poza zakresem (README).
 - Raport przechowuje wynik każdego produktu, ale pokazuje liczniki i przykłady (nie pełną listę dziesiątek tysięcy).
