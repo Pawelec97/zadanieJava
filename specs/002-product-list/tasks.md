@@ -102,9 +102,9 @@ testy `backend/src/test/java/com/pawelec97/catalog/` jako `…/test/`.
 **Goal**: nazwa / data, oba kierunki, zawsze z `id` jako tiebreakerem.
 **Independent Test**: scenariusze US5 w `ProductListQueryIT`.
 
-- [ ] T020 [US5] W `ProductListCriteria.java` i `ProductListQuery.java`: `sort` ∈ {`modifiedAt`, `name`} i `dir` z enuma → `ORDER BY <kolumna> <kier>, p.id <kier>` (research R6); domyślny kierunek wg data-model.md
-- [ ] T021 [US5] W `ProductListQueryIT.java`: sortowanie po nazwie w obu kierunkach; kilka produktów o identycznej nazwie przechodzi przez strony bez powtórzeń i braków (SC-004)
-- [ ] T022 [US5] W `ProductListPage.tsx`: klikalne nagłówki „Nazwa” i „Zmodyfikowano” ze strzałką kierunku; zmiana sortowania → strona 1
+- [X] T020 [US5] W `ProductListCriteria.java` i `ProductListQuery.java`: `sort` ∈ {`modifiedAt`, `name`} i `dir` z enuma → `ORDER BY <kolumna> <kier>, p.id <kier>` (research R6); domyślny kierunek wg data-model.md
+- [X] T021 [US5] W `ProductListQueryIT.java`: sortowanie po nazwie w obu kierunkach; kilka produktów o identycznej nazwie przechodzi przez strony bez powtórzeń i braków (SC-004)
+- [X] T022 [US5] W `ProductListPage.tsx`: klikalne nagłówki „Nazwa” i „Zmodyfikowano” ze strzałką kierunku; zmiana sortowania → strona 1
 
 **Commit**: `feat(list): sorting by name and modification date`
 

@@ -4,8 +4,17 @@ import { useCallback, useEffect, useMemo } from 'react'
 import { useLocation, useSearchParams } from 'react-router'
 import { ApiError, type CategoryOption, fetchJson, isBackendStarting, type ProductListResult } from './api'
 import CategoryStatusFilters from './CategoryStatusFilters'
-import { type ListState, PAGE_SIZES, parseListParams, toSearchParams, updateList } from './listParams'
+import {
+  type ListState,
+  PAGE_SIZES,
+  parseListParams,
+  type SortDir,
+  type SortField,
+  toSearchParams,
+  updateList,
+} from './listParams'
 import SearchBox from './SearchBox'
+import SortableTh from './SortableTh'
 
 const QUERY_ERRORS: Record<string, string> = {
   MIN_LENGTH_3: 'Wpisz co najmniej 3 znaki.',
@@ -40,6 +49,8 @@ function ProductListPage() {
   /** Zmiana stanu listy; `replace` dla zmian „w trakcie” (np. wpisywanie frazy — FR-015). */
   const navigate = (patch: Partial<ListState>, replace = false) =>
     setSearchParams(toSearchParams(updateList(state, patch)), { replace })
+
+  const sortBy = (sort: SortField, dir: SortDir) => navigate({ sort, dir })
 
   // Stabilna referencja — SearchBox woła ją z efektu. Rozpoczęcie i wyczyszczenie wyszukiwania to nowy
   // wpis w historii („wstecz” wraca do widoku sprzed wyszukiwania); poprawianie frazy go podmienia (FR-015).
@@ -142,12 +153,12 @@ function ProductListPage() {
           <Table striped highlightOnHover verticalSpacing="xs">
             <Table.Thead>
               <Table.Tr>
-                <Table.Th>Nazwa</Table.Th>
+                <SortableTh field="name" label="Nazwa" sort={state.sort} dir={state.dir} onSort={sortBy} />
                 <Table.Th>EAN</Table.Th>
                 <Table.Th>Kategoria</Table.Th>
                 <Table.Th>Status</Table.Th>
                 <Table.Th>Kompletność</Table.Th>
-                <Table.Th>Zmodyfikowano</Table.Th>
+                <SortableTh field="modifiedAt" label="Zmodyfikowano" sort={state.sort} dir={state.dir} onSort={sortBy} />
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>

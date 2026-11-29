@@ -7,6 +7,8 @@ import com.pawelec97.catalog.TestcontainersConfiguration;
 import com.pawelec97.catalog.product.ProductListQuery.ProductListItem;
 import com.pawelec97.catalog.product.ProductListQuery.ProductListResult;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -208,6 +210,52 @@ class ProductListQueryIT {
         assertThatThrownBy(() -> ProductListCriteria.from(Map.of("status", "SOLD")))
                 .isInstanceOf(ListParametersException.class)
                 .satisfies(e -> assertThat(((ListParametersException) e).errors()).containsEntry("status", "NOT_ALLOWED"));
+    }
+
+    // --- US5: sortowanie z id jako tiebreakerem ---
+
+    @Test
+    void sortsByNameInBothDirections() {
+        List<String> asc = namesFor(Map.of("sort", "name", "size", "100"));
+        List<String> desc = namesFor(Map.of("sort", "name", "dir", "desc", "size", "100"));
+
+        assertThat(asc).isSortedAccordingTo(databaseOrder());
+        assertThat(desc).isSortedAccordingTo(databaseOrder().reversed());
+    }
+
+    @Test
+    void identicalNamesKeepStableOrderAcrossPages() {
+        // 7 produktów o tej samej nazwie na granicy stron (rozmiar 25) — żaden nie może się powtórzyć ani zniknąć.
+        for (long id = 920_301; id <= 920_307; id++) {
+            insertProduct(id, "Aaaa identyczna nazwa", SAME_MOMENT);
+        }
+        for (String dir : List.of("asc", "desc")) {
+            List<Long> order = new ArrayList<>();
+            int page = 1;
+            ProductListResult result;
+            do {
+                result = query.find(criteria(Map.of("sort", "name", "dir", dir, "size", "25", "page", String.valueOf(page))));
+                result.items().stream().filter(i -> i.id() >= 920_301 && i.id() <= 920_307)
+                        .forEach(i -> order.add(i.id()));
+                page++;
+            } while (!result.items().isEmpty());
+
+            List<Long> expected = new ArrayList<>(List.of(920_301L, 920_302L, 920_303L, 920_304L, 920_305L, 920_306L, 920_307L));
+            if (dir.equals("desc")) {
+                Collections.reverse(expected);
+            }
+            assertThat(order).as("kolejność %s", dir).containsExactlyElementsOf(expected);
+        }
+    }
+
+    /** Porządek nazw taki jak w bazie (kolacja en_US.utf8, Clarifications Q5) — porównujemy SQL-em. */
+    private Comparator<String> databaseOrder() {
+        return (a, b) -> jdbc.queryForObject("SELECT CASE WHEN ?::text < ?::text THEN -1 WHEN ?::text = ?::text THEN 0 ELSE 1 END",
+                Integer.class, a, b, a, b);
+    }
+
+    private List<String> namesFor(Map<String, String> params) {
+        return query.find(criteria(params)).items().stream().map(ProductListItem::name).toList();
     }
 
     private void insertProductIn(long id, long categoryId, String status) {
