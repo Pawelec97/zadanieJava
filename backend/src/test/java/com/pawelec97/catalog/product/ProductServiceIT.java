@@ -228,6 +228,39 @@ class ProductServiceIT {
                         .containsEntry("categoryId", "NOT_LEAF"));
     }
 
+    // --- US5: EAN-13 ---
+
+    @Test
+    void eanWithWrongCheckDigitIsRejected() {
+        ProductCommand command = new ProductCommand(null, null, "5901234123458", "Książka", LEAF,
+                ProductStatus.DRAFT, Map.of());
+
+        assertThatThrownBy(() -> service.save(command))
+                .isInstanceOf(ProductValidationException.class)
+                .satisfies(e -> assertThat(((ProductValidationException) e).fieldErrors())
+                        .containsEntry("ean", "INVALID"));
+    }
+
+    @Test
+    void eanUsedByAnotherProductIsRejected() {
+        service.save(draft(Map.of()));
+
+        assertThatThrownBy(() -> service.save(draft(Map.of())))
+                .isInstanceOf(ProductValidationException.class)
+                .satisfies(e -> assertThat(((ProductValidationException) e).fieldErrors())
+                        .containsExactly(Map.entry("ean", "DUPLICATE")));
+    }
+
+    @Test
+    void leadingZeroOfEanIsPreserved() {
+        Product product = service.save(new ProductCommand(null, null, "0012345678905", "Książka", LEAF,
+                ProductStatus.DRAFT, Map.of()));
+        em.flush();
+        em.clear();
+
+        assertThat(em.find(Product.class, product.getId()).getEan()).isEqualTo("0012345678905");
+    }
+
     static final String EAN = "5901234123457";
 
     private ProductCommand draft(Map<Long, List<AttributeValue>> values) {

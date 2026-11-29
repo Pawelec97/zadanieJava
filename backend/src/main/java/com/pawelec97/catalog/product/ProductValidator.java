@@ -43,6 +43,9 @@ final class ProductValidator {
         } else if (command.name().length() > NAME_MAX) {
             errors.put("name", "TOO_LONG");
         }
+        if (!Ean13.isValid(command.ean())) {
+            errors.put("ean", "INVALID");             // 13 cyfr + cyfra kontrolna (Clarifications Q3)
+        }
         if (command.status() == null) {
             errors.put("status", "REQUIRED");
         }

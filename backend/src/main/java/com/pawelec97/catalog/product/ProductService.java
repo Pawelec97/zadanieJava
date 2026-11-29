@@ -6,6 +6,7 @@ import com.pawelec97.catalog.category.EffectiveAttributesQuery;
 import com.pawelec97.catalog.category.EffectiveAttributesQuery.EffectiveAttributeDefinition;
 import com.pawelec97.catalog.dictionary.DictionaryValue;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceException;
 import java.sql.Array;
 import java.time.Clock;
 import java.time.Instant;
@@ -13,6 +14,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
@@ -47,10 +49,25 @@ public class ProductService {
         List<EffectiveAttributeDefinition> effective = effectiveAttributes.forCategory(category.getId());
         Map<Long, List<AttributeValue>> values = ProductValidator.validate(
                 command, category.isLeaf(), effective, dictionariesOf(command.values()));
+        if (eanTakenByAnotherProduct(command)) {
+            throw new ProductValidationException(Map.of("ean", "DUPLICATE"));
+        }
         AttributeValueRules.Completeness completeness =
                 AttributeValueRules.completeness(ProductValidator.toRules(effective), values);
         Instant now = clock.instant();
+        try {
+            return write(command, category, completeness, values, now);
+        } catch (PersistenceException e) {
+            // Wyścig: dwa zapisy z tym samym EAN-em przeszły sprawdzenie wyżej naraz — rozstrzyga UNIQUE.
+            if (violates(e, EAN_UNIQUE_CONSTRAINT)) {
+                throw new ProductValidationException(Map.of("ean", "DUPLICATE"));
+            }
+            throw e;
+        }
+    }
 
+    private Product write(ProductCommand command, Category category, AttributeValueRules.Completeness completeness,
+                          Map<Long, List<AttributeValue>> values, Instant now) {
         Product product;
         if (command.id() == null) {
             product = new Product(command.ean(), command.name(), category, command.status(), completeness, now);
@@ -83,6 +100,25 @@ public class ProductService {
         });
         em.flush();
         return product;
+    }
+
+    private static final String EAN_UNIQUE_CONSTRAINT = "product_ean_key";
+
+    private static boolean violates(Throwable e, String constraint) {
+        for (Throwable t = e; t != null; t = t.getCause()) {
+            if (t instanceof ConstraintViolationException cve && constraint.equals(cve.getConstraintName())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Czytelny błąd pola zamiast wyjątku z bazy w typowym przypadku; UNIQUE zostaje ostatnią linią. */
+    private boolean eanTakenByAnotherProduct(ProductCommand command) {
+        Boolean taken = jdbc.queryForObject(
+                "SELECT EXISTS (SELECT 1 FROM product WHERE ean = ? AND id IS DISTINCT FROM CAST(? AS bigint))",
+                Boolean.class, command.ean(), command.id());
+        return Boolean.TRUE.equals(taken);
     }
 
     /** dictValueId → dictionaryId dla wszystkich wartości słownikowych z żądania, jednym zapytaniem. */

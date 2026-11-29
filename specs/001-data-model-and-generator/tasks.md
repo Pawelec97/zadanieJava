@@ -128,8 +128,8 @@ reguł. Każda porcja kończy się działającą wersją i **propozycją commita
 
 **Independent Test**: scenariusze US5 w `ProductServiceIT`.
 
-- [ ] T029 [US5] W `…/catalog/product/ProductValidator.java` i `ProductService.java`: walidacja `Ean13` (data-model.md `product.ean`) i zamiana naruszenia unikalności na błąd pola `ean`
-- [ ] T030 [US5] W `…/test/product/ProductServiceIT.java`: scenariusze US5 1–3 (błędna cyfra, duplikat, zero wiodące po zapisie i odczycie)
+- [X] T029 [US5] W `…/catalog/product/ProductValidator.java` i `ProductService.java`: walidacja `Ean13` (data-model.md `product.ean`) i zamiana naruszenia unikalności na błąd pola `ean`
+- [X] T030 [US5] W `…/test/product/ProductServiceIT.java`: scenariusze US5 1–3 (błędna cyfra, duplikat, zero wiodące po zapisie i odczycie)
 
 **Commit**: `feat(product): ean-13 validation and uniqueness`
 
