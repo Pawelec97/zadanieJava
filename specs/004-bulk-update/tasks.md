@@ -93,7 +93,7 @@ backendu — różnią się danymi testu), potem historie w kolejności prioryte
 **Independent Test**: quickstart.md §4–§5.
 
 - [X] T019 [US4] W `frontend/src/ProductListPage.tsx`: link „Ostatnie operacje” (`GET /api/bulk-jobs?limit=5`, status i postęp) do `/bulk-jobs/:id` (FR-016)
-- [ ] T020 [US4] Pomiar na pełnych danych (quickstart §4–§5): start ≤ 2 s, ~23 tys. produktów ≤ 5 min, lista i zapis formularza w trakcie ≤ 1 s; wynik do `docs/context/readme-notes.md`; przekroczenie → osobny `perf(bulk)`
+- [X] T020 [US4] Pomiar na pełnych danych (quickstart §4–§5): start ≤ 2 s, ~23 tys. produktów ≤ 5 min, lista i zapis formularza w trakcie ≤ 1 s; wynik do `docs/context/readme-notes.md`; przekroczenie → osobny `perf(bulk)`
 
 **Commit**: `feat(bulk): recent operations on the list` + `docs(bulk): bulk update timing on full data`
 
@@ -101,8 +101,8 @@ backendu — różnią się danymi testu), potem historie w kolejności prioryte
 
 ## Phase 7: Polish
 
-- [ ] T021 [P] `docs/context/readme-notes.md`: uproszczenia 004 — jeden worker / wiele instancji (SKIP LOCKED gotowe), brak wznawiania przerwanych i cofania, brak „dodaj do istniejących”, brak sprzątania starych jobów, brak autora operacji; kiedy kolejka (Kafka) zamiast tabeli
-- [ ] T022 Walidacja quickstart.md §1–§7 (w tym restart backendu w trakcie → „przerwana”)
+- [X] T021 [P] `docs/context/readme-notes.md`: uproszczenia 004 — jeden worker / wiele instancji (SKIP LOCKED gotowe), brak wznawiania przerwanych i cofania, brak „dodaj do istniejących”, brak sprzątania starych jobów, brak autora operacji; kiedy kolejka (Kafka) zamiast tabeli
+- [X] T022 Walidacja quickstart.md §1–§7 (w tym restart backendu w trakcie → „przerwana”)
 
 **Commit**: `docs: readme notes after 004`
 

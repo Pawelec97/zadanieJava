@@ -116,6 +116,34 @@ Skrypt: `docs/context/explain/002-list.sql`, pełny wynik: `docs/context/explain
 - **Front dubluje walidację formatu i wymagalności** (zod), reguły wymagające bazy — tylko backend;
   przy rozjechaniu reguł rozstrzyga backend, a jego błędy trafiają do pól.
 
+## Zmiana masowa (spec 004) — pomiar i weryfikacja 2026-11-30
+- Pełne dane, `docker compose` (WSL). Najpopularniejsza wartość słownika: 23 068 produktów.
+  Przyjęcie operacji (walidacja + snapshot `INSERT … SELECT`) **0,9 s** (SC-001: ≤ 2 s); przetworzenie
+  **103 s** (~4,5 ms/produkt, ~11 zapytań na produkt przez `ProductService.save`; SC-002: ≤ 5 min),
+  postęp co 500 produktów (~2 s). W trakcie: lista ~30 ms, zapis formularza produktu spoza operacji 27 ms (SC-003).
+  Metoda partiowa (zapis wielu produktów naraz) niepotrzebna — zostaje jedna ścieżka zapisu.
+- Sprawdzone w przeglądarce: zaznaczenie 3 produktów z dwóch stron przetrwało zmianę strony i sortowania;
+  zmiana filtra czyści je z informacją; „Zaznacz wszystkie spełniające filtry (6 278)” → okno z podsumowaniem
+  i ostrzeżeniem o zastąpieniu wartości wielowartościowej; start → strona statusu; raport z powodem
+  „atrybut nie należy do kategorii” i przykładami; „Ostatnie operacje” na liście.
+- Testy: `BulkJobIT` (11): mieszane kategorie, ACTIVE/DRAFT przy wyczyszczeniu wymaganego, zastąpienie
+  wielowartościowego, kompletność DRAFT, konflikt formularza otwartego przed operacją, snapshot, ręczny wybór,
+  `400` przed startem, `RUNNING → INTERRUPTED` po restarcie.
+
+## Uproszczenia i co dalej (spec 004)
+- **Kolejka w tabeli, jeden worker** (`@Scheduled` + `FOR UPDATE SKIP LOCKED`). Przy wielu instancjach SKIP LOCKED
+  już nie da podjąć tej samej operacji dwa razy, ale operacje szłyby równolegle i restart jednej instancji
+  oznaczałby jako przerwane operacje innych — wtedy dzierżawa (`locked_by`, `heartbeat_at`) zamiast
+  „RUNNING po starcie = przerwana”. Kafka/kolejka zewnętrzna — gdy operacje mają zasilać inne systemy
+  albo skala wymaga rozproszenia przetwarzania; przy jednym Postgresie tabela wystarcza.
+- **Przerwana operacja nie jest wznawiana** — snapshot i wyniki zostają, więc wznowienie to tylko powrót do
+  `PENDING` (pozycje `result IS NULL`). Poza zakresem, jak cofanie operacji (wymagałoby zapisu poprzednich wartości).
+- **Brak trybu „dodaj do istniejących”** dla wielowartościowych — tylko „zastąp” (decyzja 11).
+- **Błąd bazy w trakcie zapisu partii** zostawia operację w `RUNNING` do restartu (wtedy „przerwana”).
+- **Raport bez pełnej listy** — liczniki per powód i 5 przykładów; pełna lista jest w `bulk_job_item`
+  (eksport CSV — kolejny krok). Brak sprzątania starych operacji i autora operacji (brak logowania).
+- **Zaznaczenie ręczne żyje w stanie strony** — przeładowanie strony je czyści (filtry zostają w adresie).
+
 ## Praca z AI
 - Praca metodą SDD z GitHub Spec Kit 1.4.6. Katalogi `.specify/` (skrypty, szablony, konfiguracja)
   i `.claude/skills/` wygenerował `specify init`; nie są kodem autora i nie podlegają ocenie.
