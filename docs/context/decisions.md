@@ -68,6 +68,7 @@ Indeksy (każdy sprawdzony `EXPLAIN ANALYZE`, wyniki w [`docs/wydajnosc.md`](../
 | Postać ścieżki kategorii | tekst + `LIKE` / `ltree` | **✅ tekst `'/1/5/23/'` + `LIKE 'prefiks%'`**, unikalny indeks z kolacją `C`; separatory na obu końcach |
 | Przechowywanie wartości | EAV / JSONB | **✅ EAV z typowanymi kolumnami**: FK do słownika, CHECK „dokładnie jedna kolumna”, tani filtr i zmiana masowa |
 | ADR-y | osobne pliki `docs/adr/` / tabela decyzji | **✅ tabela decyzji z alternatywami** w [`docs/architektura.md`](../architektura.md) (decyzja z 30.11) |
+| Struktura backendu | płaskie pakiety według funkcji / funkcja + warstwy / klasyczne warstwy na górze | **✅ funkcja + warstwy** (`web`, `web/dto`, `web/mapper`, `service`, `repository`, `domain`, wspólne w `common`); interfejsy serwisów i repozytoriów; MapStruct DTO ↔ domena; priorytet: czytelność (zmiana z 30.11) |
 | Struktura frontendu | płaski `src/` / katalogi według ekranów | **✅ katalogi `list/`, `form/`, `bulk/`** (zmiana z 30.11) |
 
 ## Infrastruktura, której świadomie nie ma

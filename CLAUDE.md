@@ -36,7 +36,10 @@ Szczegóły:
 - Komunikaty w konwencji `feat(scope): …`, `fix(scope): …`, `perf(scope): …`, **bez dopisków**
   (żadnego `Co-Authored-By` ani stopek).
 - Nigdy: `push`, `--amend`, rebase, przepisywanie historii, `--no-verify`.
-- Nie dodawaj abstrakcji „na przyszłość”, modułów, warstw ani infrastruktury ponad potrzeby zadania.
+- **Czytelność kodu dla człowieka jest priorytetem.** Backend: pakiety według funkcji, w każdym warstwy
+  `web` (kontrolery, `dto`, `mapper` MapStruct) / `service` (interfejs + `Impl`) / `repository` (interfejs +
+  implementacja) / `domain`; wspólne rzeczy w `common`. Helpery w osobnych klasach.
+- Nie dodawaj infrastruktury ponad potrzeby zadania (Kafka, Redis, moduły Maven itp.).
   W razie wątpliwości: zrób prościej i dopisz uproszczenie do `docs/context/readme-notes.md`.
 - Kluczowe decyzje architektoniczne podejmuje Paweł. Jeśli coś nie jest ustalone w `decisions.md`, zapytaj.
 - Testy tam, gdzie jest ryzyko: reguła ACTIVE, konflikt wersji, zmiana masowa, duplikaty w słowniku.
