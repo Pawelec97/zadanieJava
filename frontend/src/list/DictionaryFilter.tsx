@@ -2,7 +2,7 @@ import { Select } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { type AttributeOption, fetchJson, type ValueOption } from './api'
+import { type AttributeOption, fetchJson, type ValueOption } from '../api'
 
 interface Props {
   attributes: AttributeOption[] | undefined

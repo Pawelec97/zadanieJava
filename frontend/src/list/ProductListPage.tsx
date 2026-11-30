@@ -25,9 +25,9 @@ import {
   isBackendStarting,
   type ProductListResult,
   type ValueOption,
-} from './api'
-import { STATUS_LABELS } from './bulk'
-import BulkUpdateModal from './BulkUpdateModal'
+} from '../api'
+import { STATUS_LABELS } from '../bulk/bulk'
+import BulkUpdateModal from '../bulk/BulkUpdateModal'
 import CategoryStatusFilters from './CategoryStatusFilters'
 import DictionaryFilter from './DictionaryFilter'
 import {

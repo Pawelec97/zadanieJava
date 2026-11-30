@@ -14,7 +14,7 @@ import { useDebouncedValue } from '@mantine/hooks'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { type Control, Controller } from 'react-hook-form'
-import { type AttributeFieldDef, type DictionaryValueAdded, fetchJson, sendJson, type ValueOption } from './api'
+import { type AttributeFieldDef, type DictionaryValueAdded, fetchJson, sendJson, type ValueOption } from '../api'
 import type { FormValues } from './productForm'
 
 interface Props {

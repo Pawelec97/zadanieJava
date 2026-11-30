@@ -1,5 +1,5 @@
 import { Select, SegmentedControl, Stack, Text } from '@mantine/core'
-import type { CategoryOption } from './api'
+import type { CategoryOption } from '../api'
 import type { StatusFilter } from './listParams'
 
 interface Props {

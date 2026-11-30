@@ -1,7 +1,7 @@
 import { Alert, Anchor, Badge, Button, Container, Group, Loader, Progress, Stack, Table, Text, Title } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from 'react-router'
-import { ApiError, type BulkJobReport, fetchJson } from './api'
+import { ApiError, type BulkJobReport, fetchJson } from '../api'
 import { formatValue, isFinished, REASON_LABELS, STATUS_LABELS } from './bulk'
 
 const numberFormat = new Intl.NumberFormat('pl-PL')

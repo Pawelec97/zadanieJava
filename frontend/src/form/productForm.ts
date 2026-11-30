@@ -1,7 +1,7 @@
 // Reguły formularza produktu (spec 003). Front tylko dubluje reguły systemu (konstytucja II) —
 // rozstrzyga zawsze backend; tu: kompletność na żywo, format liczb i EAN, budowa żądania, podgląd zmiany kategorii.
 
-import type { AttributeFieldDef, ProductDetails, ProductSaveRequest, ProductStatus, ValueJson } from './api'
+import type { AttributeFieldDef, ProductDetails, ProductSaveRequest, ProductStatus, ValueJson } from '../api'
 
 /**
  * Stan formularza: jedna postać dla wszystkich typów — lista tekstów na atrybut (tekst; liczba jako wpisany tekst;

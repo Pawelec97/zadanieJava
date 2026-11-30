@@ -29,7 +29,7 @@ import {
   fetchJson,
   type ProductDetails,
   sendJson,
-} from './api'
+} from '../api'
 import AttributeField from './AttributeField'
 import {
   buildPayload,

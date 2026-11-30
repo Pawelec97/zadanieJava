@@ -6,9 +6,9 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, RouterProvider } from 'react-router'
 import { ApiError, isBackendStarting } from './api'
-import BulkJobPage from './BulkJobPage'
-import ProductFormPage from './ProductFormPage'
-import ProductListPage from './ProductListPage'
+import BulkJobPage from './bulk/BulkJobPage'
+import ProductFormPage from './form/ProductFormPage'
+import ProductListPage from './list/ProductListPage'
 
 const queryClient = new QueryClient({
   defaultOptions: {

@@ -1,5 +1,5 @@
 // Teksty zmiany masowej (004): powody z raportu, statusy i błędy definicji — kody z contracts/api.md.
-import type { BulkJobStatus, ValueJson } from './api'
+import type { BulkJobStatus, ValueJson } from '../api'
 
 export const REASON_LABELS: Record<string, string> = {
   ATTRIBUTE_NOT_IN_CATEGORY: 'Atrybut nie należy do kategorii produktu',

@@ -13,9 +13,9 @@ import {
   sendJson,
   type ValueJson,
   type ValueOption,
-} from './api'
+} from '../api'
 import { DEFINITION_ERRORS, formatValue } from './bulk'
-import { parseDecimal } from './productForm'
+import { parseDecimal } from '../form/productForm'
 
 interface Props {
   opened: boolean

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { AttributeFieldDef } from './api'
+import type { AttributeFieldDef } from '../api'
 import {
   buildPayload,
   completeness,
