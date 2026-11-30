@@ -100,7 +100,7 @@ final class ProductGenerator {
         // DRAFT „niekompletny” w liściu bez wymaganych atrybutów wychodzi kompletny — to poprawne.
         ProductStatus status = active ? ProductStatus.ACTIVE : ProductStatus.DRAFT;
         Instant modifiedAt = MODIFIED_BASE.minusSeconds(random.nextInt(MODIFIED_SPAN_SECONDS));
-        return new GeneratedProduct(id, ean(id), names.phrase(2 + random.nextInt(3)), categoryId,
+        return new GeneratedProduct(id, ean(id), names.product(), categoryId,
                 status, modifiedAt, completeness, values);
     }
 
@@ -134,7 +134,7 @@ final class ProductGenerator {
 
     private AttributeValue randomValue(GenAttribute attribute, Random random, NameGenerator names) {
         return switch (attribute.type()) {
-            case TEXT -> AttributeValue.ofText(names.phrase(1 + random.nextInt(3)));
+            case TEXT -> AttributeValue.ofText(names.textValue());
             case NUMBER -> AttributeValue.ofNumber(BigDecimal.valueOf(random.nextInt(100_000), random.nextInt(5)));
             case BOOLEAN -> AttributeValue.ofBool(random.nextBoolean());
             case DICTIONARY -> {

@@ -21,15 +21,19 @@ import java.util.Set;
  */
 final class AttributeGenerator {
 
-    /** Udział słownika w łącznej liczbie wartości; Producent współdzielony przez kilka atrybutów. */
+    /**
+     * Udział słownika w łącznej liczbie wartości; Producent współdzielony przez kilka atrybutów.
+     * Małe słowniki mają realne rozmiary (przy 50 tys.: 60 krajów, 30 języków, po 40 kolorów
+     * i materiałów) — muszą się zmieścić w listach słów z {@link NameGenerator}.
+     */
     private static final List<Map.Entry<String, Double>> DICTIONARIES = List.of(
             Map.entry("Producent", 0.50),
             Map.entry("Marka", 0.30),
-            Map.entry("Seria", 0.165),
-            Map.entry("Kraj", 0.02),
-            Map.entry("Język", 0.005),
-            Map.entry("Kolor", 0.005),
-            Map.entry("Materiał", 0.005));
+            Map.entry("Seria", 0.1966),
+            Map.entry("Kraj", 0.0012),
+            Map.entry("Język", 0.0006),
+            Map.entry("Kolor", 0.0008),
+            Map.entry("Materiał", 0.0008));
 
     private static final int ROOT_ATTRIBUTES = 6;
     private static final int LEVEL_ATTRIBUTES = 4;
@@ -97,7 +101,7 @@ final class AttributeGenerator {
             long[] ids = new long[size];
             Set<String> seen = new HashSet<>();
             for (int k = 0; k < size; k++) {
-                String value = uniqueValue(seen, k);
+                String value = uniqueValue(spec.getKey(), seen, k);
                 long id = values.size() + 1;
                 values.add(new GenDictValue(id, dictionaryId, value, DictionaryNormalizer.normalize(value)));
                 ids[k] = id;
@@ -107,28 +111,28 @@ final class AttributeGenerator {
     }
 
     /** Unikalność po normalizacji — ta sama reguła co przy dodawaniu z formularza. */
-    private String uniqueValue(Set<String> seen, int index) {
+    private String uniqueValue(String dictionaryName, Set<String> seen, int index) {
         for (int attempt = 0; attempt < 20; attempt++) {
-            String candidate = names.phrase(1 + random.nextInt(3));
+            String candidate = names.dictionaryValue(dictionaryName);
             if (seen.add(DictionaryNormalizer.normalize(candidate))) {
                 return candidate;
             }
         }
-        String fallback = names.word() + " " + index;
+        String fallback = names.dictionaryValue(dictionaryName) + " " + index;
         seen.add(DictionaryNormalizer.normalize(fallback));
         return fallback;
     }
 
     private List<GenAttribute> generateAttributes(int count, List<GenDictionary> dictionaries) {
-        long producerId = dictionaries.getFirst().id();
+        GenDictionary producer = dictionaries.getFirst();
         List<GenAttribute> attributes = new ArrayList<>(count);
         // Pierwsze atrybuty deterministyczne: każdy typ, wielowartościowe i współdzielony słownik.
         addAttribute(attributes, AttributeType.TEXT, true, null);
         addAttribute(attributes, AttributeType.TEXT, false, null);
         addAttribute(attributes, AttributeType.NUMBER, false, null);
         addAttribute(attributes, AttributeType.BOOLEAN, false, null);
-        addAttribute(attributes, AttributeType.DICTIONARY, false, producerId);
-        addAttribute(attributes, AttributeType.DICTIONARY, true, producerId);
+        addAttribute(attributes, AttributeType.DICTIONARY, false, producer);
+        addAttribute(attributes, AttributeType.DICTIONARY, true, producer);
         while (attributes.size() < count) {
             double r = random.nextDouble();
             AttributeType type = r < 0.30 ? AttributeType.TEXT
@@ -137,17 +141,20 @@ final class AttributeGenerator {
                     : AttributeType.DICTIONARY;
             boolean multi = (type == AttributeType.TEXT || type == AttributeType.DICTIONARY)
                     && random.nextDouble() < MULTI_VALUE_SHARE;
-            Long dictionaryId = type == AttributeType.DICTIONARY
-                    ? dictionaries.get(random.nextInt(dictionaries.size())).id()
+            GenDictionary dictionary = type == AttributeType.DICTIONARY
+                    ? dictionaries.get(random.nextInt(dictionaries.size()))
                     : null;
-            addAttribute(attributes, type, multi, dictionaryId);
+            addAttribute(attributes, type, multi, dictionary);
         }
         return attributes;
     }
 
-    private void addAttribute(List<GenAttribute> attributes, AttributeType type, boolean multi, Long dictionaryId) {
+    private void addAttribute(List<GenAttribute> attributes, AttributeType type, boolean multi,
+                              GenDictionary dictionary) {
         long id = attributes.size() + 1;
-        attributes.add(new GenAttribute(id, "attr_%03d".formatted(id), names.phrase(2), type, multi, dictionaryId));
+        String name = names.attribute(type, dictionary == null ? null : dictionary.name());
+        Long dictionaryId = dictionary == null ? null : dictionary.id();
+        attributes.add(new GenAttribute(id, "attr_%03d".formatted(id), name, type, multi, dictionaryId));
     }
 
     /**

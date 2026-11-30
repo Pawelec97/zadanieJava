@@ -1,8 +1,10 @@
 package com.pawelec97.catalog.generator;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
+import java.util.Set;
 
 /**
  * Drzewo kategorii w pamięci (research R6): kilka korzeni, każdy kolejny węzeł dołączany
@@ -29,14 +31,15 @@ final class CategoryTreeGenerator {
     List<GenCategory> generate(int count) {
         List<Node> nodes = new ArrayList<>(count);
         List<Node> expandable = new ArrayList<>(count);
+        Set<String> rootNames = new HashSet<>();
         for (int i = 0; i < Math.min(ROOTS, count); i++) {
-            Node root = new Node(nodes.size() + 1, null, names.word());
+            Node root = new Node(nodes.size() + 1, null, uniqueName(rootNames));
             nodes.add(root);
             expandable.add(root);
         }
         while (nodes.size() < count) {
             Node parent = expandable.get(random.nextInt(expandable.size()));
-            Node child = new Node(nodes.size() + 1, parent, names.word());
+            Node child = new Node(nodes.size() + 1, parent, uniqueName(parent.childNames));
             parent.hasChildren = true;
             nodes.add(child);
             if (child.depth < MAX_DEPTH) {
@@ -49,6 +52,15 @@ final class CategoryTreeGenerator {
                 .toList();
     }
 
+    /** Bez powtórzeń wśród rodzeństwa: dwie „Lampy” pod jednym rodzicem byłyby nieczytelne w drzewie. */
+    private String uniqueName(Set<String> siblingNames) {
+        String name = names.category();
+        for (int attempt = 0; attempt < 20 && !siblingNames.add(name); attempt++) {
+            name = names.category();
+        }
+        return name;
+    }
+
     private static final class Node {
         final long id;
         final Node parent;
@@ -56,6 +68,7 @@ final class CategoryTreeGenerator {
         final int depth;
         final String path;
         final String fullNamePath;
+        final Set<String> childNames = new HashSet<>();
         boolean hasChildren;
 
         Node(long id, Node parent, String name) {
