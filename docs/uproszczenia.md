@@ -63,7 +63,7 @@ odwrotnie. Pilnuje tego generator i test na całej bazie, a nie API, bo API nie 
 ### Tylko EAN-13
 
 EAN-8 i GTIN-14 mają ten sam algorytm cyfry kontrolnej, różnią się tylko długością. Dodanie ich to niewielka
-zmiana w [`Ean13`](../backend/src/main/java/com/pawelec97/catalog/product/Ean13.java) i w ograniczeniu w bazie.
+zmiana w [`Ean13`](../backend/src/main/java/com/pawelec97/catalog/product/domain/Ean13.java) i w ograniczeniu w bazie.
 
 ### Generator wykonuje się tylko raz
 
