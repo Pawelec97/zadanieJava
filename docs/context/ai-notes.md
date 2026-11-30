@@ -1,4 +1,4 @@
-# Praca z AI — przykłady z sesji (materiał do README §5 i na rozmowę)
+# Praca z AI: przykłady z sesji (materiał do docs/praca-z-ai.md i na rozmowę)
 
 Źródło: zapisy dwóch sesji Claude Code w tym projekcie (29.11 15:39 – 30.11 08:57) i historia commitów.
 Godziny lokalne.
@@ -6,7 +6,7 @@ Godziny lokalne.
 ## 1. Przebieg w liczbach
 
 - Cztery części (`specs/001`–`004`), każda przez pętlę Spec Kit: `specify` → `clarify` → `plan` → `tasks` →
-  implementacja porcjami. 57 commitów, każda porcja kończy się zielonymi testami.
+  implementacja porcjami. 57 commitów do końca implementacji, każda porcja kończy się zielonymi testami.
 - Moich decyzji było ok. 35:
   - 11 decyzji modelu i zasad z `decisions.md` (+ 8b);
   - 4–5 odpowiedzi `clarify` w każdym specu;
@@ -24,9 +24,10 @@ Godziny lokalne.
 | 29.11 16:53 | Przy decyzji o zmianie masowej agent zaproponował batche po 500 i pełną listę pominiętych | Przypomniałem, że w moich notatkach (`pitfalls.md`) praca jest odkładana do workera | Agent sam znalazł w `pitfalls.md` partie ~1000 i liczniki per powód zamiast listy 50 tys. błędów, poprawił swoją propozycję i wydzielił decyzję 8b (poller `@Scheduled` zamiast `@Async`) |
 | 29.11 17:35 | W specu 001 drzewo miało „dowolną głębokość (do 6 poziomów)” | „skąd pomysł na głębokość do 6 poziomów?” | Agent pomieszał model z danymi. Zadanie mówi o dowolnej głębokości modelu, a „do 6 poziomów” to tylko parametr generatora. Spec poprawiony przed planem, więc schemat nie ma limitu poziomów |
 | 29.11 17:25 | Spec Kit dodał ok. 5 tys. linii cudzych skryptów (`.ps1`, `.py`) | „co to za pliki?” | Agent wyjaśnił, skąd są, i dał wybór, czy je commitować. Commitujemy je z notką w README, że to narzędzie, a nie kod rozwiązania (`CLAUDE.md`: „każda linijka jest traktowana jako moja”) |
-| 29.11 17:35, 20:29 | Pytałem, skąd agent wziął nazwy produktów i decyzje generatora | „skąd masz takie nazwy słów?” | Agent wyjaśnił algorytm (sylaby z polskimi znakami, deterministycznie od ziarna 42 i id), więc mogę go obronić na rozmowie |
+| 29.11 20:29 | Pytałem, skąd agent wziął nazwy produktów i decyzje generatora | „skąd masz takie nazwy słów?” | Agent wyjaśnił algorytm (sylaby z polskimi znakami, deterministycznie od ziarna 42 i id), więc mogę go obronić na rozmowie |
 | 29.11 19:08 | Zgodnie z pierwotnym `CLAUDE.md` commity robiłem sam po review | Poprosiłem agenta o commity | Agent nie zmienił zasady po cichu. Zapytał o dwie rzeczy (kiedy commit; czy dopisek `Co-Authored-By`) i poprawił `CLAUDE.md` i konstytucję (v1.1.0). Wybrałem commity bez dopisków, dla spójności z wcześniejszą historią |
-| 30.11 08:50 | Plan zakładał ADR-y po implementacji | „Co do ADR to teraz już bez sensu na tym etapie” | Tabela decyzji z alternatywami w README §2 zamiast osobnych plików ADR (prostota, konstytucja V) |
+| 30.11 08:50 | Plan zakładał ADR-y po implementacji | „Co do ADR to teraz już bez sensu na tym etapie” | Tabela decyzji z alternatywami w `docs/architektura.md` zamiast osobnych plików ADR (prostota, konstytucja V) |
+| 30.11 wieczór | README był jednym długim plikiem, a dokumentacja pełna skrótów i kalk („niezmiennik ACTIVE”) | „To musi być wygodne do czytania dla człowieka” | README jako spis z linkami, osobne dokumenty w `docs/` (architektura, mapa kodu, wydajność, uproszczenia, praca z AI) przepisane prostą polszczyzną według wskazówek skilla miodkuj; frontend podzielony na katalogi według ekranów; kotwice linków bez polskich znaków, bo podgląd IntelliJ ich nie odnajdywał |
 
 ## 3. Rekomendacje agenta a moje wybory
 
@@ -69,7 +70,7 @@ Każdy z nich naprawiony przed commitem porcji, poza ostatnim, który poszedł o
     zapisywane raz na partię 500, a zatrzymanie przerywało partię w połowie. Poprawka w osobnym commicie
     `fix(bulk): save partial batch results on shutdown`: worker kończy bieżący produkt i zapisuje wyniki części
     partii, a `ENTRYPOINT` w formie exec przekazuje Javie SIGTERM. Ryzyko przy twardym zabiciu procesu opisane
-    w README.
+    w `docs/uproszczenia.md`.
 
 ## 5. Uczciwość raportowania (na co uważałem)
 

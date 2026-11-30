@@ -1,5 +1,9 @@
 # Pułapki
 
+Materiał roboczy spisany przed implementacją: na co uważać. Wszystkie punkty z sekcji A i B zostały
+zrealizowane; tam, gdzie wykonanie różni się od pierwotnej notatki, dopisałem „**Stan:**”. Punkty z sekcji C
+są opisane w [`docs/uproszczenia.md`](../uproszczenia.md).
+
 ## A. Rdzeń — budować porządnie (w kolejności ważności)
 1. **Wartości atrybutów omijają `@Version`.** Są w osobnej tabeli, więc zmiana samych wartości nie podbija
    wersji produktu. Każdy zapis wartości aktualizuje wiersz `product` (version, modified_at, kompletność).
@@ -9,6 +13,8 @@
 3. **Zmiana masowa jako job w bazie.** Snapshot listy ID przy tworzeniu (filtr to ruchomy cel), batche ~1000
    w osobnych transakcjach, wynik per produkt z powodem, podbijanie `version` (inaczej formularz nadpisze bulk),
    liczniki per powód zamiast listy 50k błędów. Status joba przetrwa odświeżenie strony.
+   **Stan:** każdy produkt we własnej transakcji przez `ProductService.save`; wyniki i liczniki zapisywane
+   partiami po 500.
 4. **Kompletność liczona przy zapisie** (`required_filled`/`required_total`), nie przy odczycie listy.
 5. **Indeksy pod realne zapytania listy.** `pg_trgm` (nie działa dla 1–2 znaków → minimalna długość frazy),
    materialized path, indeks EAV, `ORDER BY name, id`. `EXPLAIN ANALYZE` dla popularnego i rzadkiego
@@ -18,6 +24,7 @@
 7. **Generator szybki i spójny.** `COPY` lub JDBC batch z `reWriteBatchedInserts=true`, sekwencje zamiast `IDENTITY`.
    Rozkład nierówny (Zipf dla wydawnictw, nierówne drzewo, produkty głównie w liściach, część niekompletnych).
    Produkty ACTIVE spełniają regułę + test niezmiennika na całej bazie. Idempotentny (nie generuje przy każdym starcie).
+   **Stan:** `COPY FROM STDIN`, migracja Flyway `V2` (wykonuje się raz), sekwencje + `setval`.
 
 ## B. Drobne, ale tanie — zrobić przy okazji
 - EAN jako `varchar` + cyfra kontrolna (zera wiodące).
@@ -37,6 +44,7 @@
 - Kaskada po zmianie definicji kategorii (nowy wymagany atrybut, przeniesienie w drzewie) i przeliczenie kompletności.
 - Konflikt atrybutu zdefiniowanego na rodzicu i dziecku.
 - Kolacja ICU `pl-PL` do sortowania (Ł za Z w kolacji `C`), keyset pagination, przybliżony `COUNT`, dryf stron w trakcie bulka.
+  **Stan:** nazwy sortowane w kolacji bazy `en_US.utf8`; kolacja `C` jest tylko na `category.path`.
 - Diff przy konflikcie edycji, tryb „dodaj/zastąp” w bulku, raport błędów do pobrania.
 - Precyzja `BigDecimal` w JSON/JS.
 - Strojenie Postgresa w kontenerze (`shared_buffers`, `work_mem`).

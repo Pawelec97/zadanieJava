@@ -1,6 +1,9 @@
-# Notatki do README
+# Notatki z pomiarów i weryfikacji
 
-Uproszczenia i decyzje zapisywane na bieżąco w trakcie pracy.
+Materiał roboczy: pomiary, weryfikacje i uproszczenia zapisywane na bieżąco w trakcie pracy (29–30.11).
+Na ich podstawie powstały [`docs/wydajnosc.md`](../wydajnosc.md) i [`docs/uproszczenia.md`](../uproszczenia.md);
+tam jest wersja ostateczna. Kilka drobnych uproszczeń opisanych tylko tutaj (np. wyścig na EAN, błąd bazy
+w trakcie zapisu partii) nie trafiło do dokumentacji.
 
 ## Generator danych (spec 001) — pomiar 2026-11-29, WSL2, docker compose, ziarno 42
 - Czysty start (`docker compose down -v && up`): **72 s** od `up` do gotowości; sam generator
