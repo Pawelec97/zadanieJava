@@ -1,4 +1,4 @@
-# Praca z AI: przykłady z sesji (materiał do docs/praca-z-ai.md i na rozmowę)
+# Praca z AI: przykłady z sesji (materiał do docs/praca-z-ai.md)
 
 Źródło: zapisy dwóch sesji Claude Code w tym projekcie (29.11 15:39 – 30.11 08:57) i historia commitów.
 Godziny lokalne.
@@ -89,11 +89,3 @@ Każdy z nich naprawiony przed commitem porcji, poza ostatnim, który poszedł o
 - Wyniki: 23 068 produktów w 103 s (limit 5 min); w trakcie operacji zapis formularza 27 ms i lista ok. 30 ms.
   Lista na 200 tys. produktów: najgorszy przypadek w `EXPLAIN ANALYZE` to 64 ms. Formularz: odczyt ok. 5 ms, zapis
   z walidacją ok. 44 ms. Żadna optymalizacja nie była potrzebna, więc żadnej nie dodałem.
-
-## 7. Zdania na rozmowę
-
-- „AI pisało szybko, ale decyzje były moje. Każdą miałem rozpisaną z alternatywą i zapisaną w `decisions.md`.”
-- „Najwięcej dawało mi pytanie »skąd to?«: przy 6 poziomach drzewa wyszło, że agent pomylił parametr danych
-  z ograniczeniem modelu.”
-- „Testy integracyjne łapały większość błędów, ale nie wszystkie. Błąd raportu po restarcie znalazł dopiero ręczny
-  restart w trakcie operacji, dlatego quickstart każdej części ma kroki do wykonania w przeglądarce.”
