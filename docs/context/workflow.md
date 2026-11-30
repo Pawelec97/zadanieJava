@@ -70,4 +70,5 @@ Każdy wygenerowany fragment przeczytany i zrozumiany przed commitem.
 - [x] Dokumentacja kompletna; historia commitów niespłaszczona
 - [ ] Każda linijka zrozumiana (do potwierdzenia przez Pawła)
 - [x] Pełne sprawdzenie od zera po zmianach z 30.11: `down -v`, `up --build`, 95 testów backendu bez błędów, lista, formularz i adres w przeglądarce (30.11 23:02–23:10)
+- [x] Podział backendu na warstwy sprawdzony: 95 testów, `up --build`, API i przeglądarka (01.12 00:15, `readme-notes.md`)
 - [ ] Pomiary w `docs/wydajnosc.md` powtórzone na danych z generatora po zmianach z 30.11 22:07–22:32 (patrz `readme-notes.md`)

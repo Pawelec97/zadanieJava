@@ -1,5 +1,5 @@
 -- EXPLAIN ANALYZE zapytań listy (spec 002, research R8, SC-001–SC-003, SC-006).
--- Kształt SQL identyczny z ProductListQuery (strona + osobny licznik), parametry wstawione na sztywno
+-- Kształt SQL identyczny z JdbcProductListRepository + ProductFilterSql (strona + osobny licznik), parametry wstawione na sztywno
 -- dla pełnych danych z ziarnem 42: kategoria 2 = największa główna (69 884 produkty),
 -- atrybut 30 / wartość 49251 = najpopularniejsza para (23 068), atrybut 5 / wartość 211 = 1 produkt,
 -- atrybut 5 = słownik „Producent” (25 000 wartości).

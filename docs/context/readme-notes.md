@@ -175,3 +175,29 @@ sylab, unikalne nazwy atrybutów. Ziarno jest to samo, ale zbiór danych jest in
   z zachowanymi filtrami działają; brak błędów w konsoli.
 - **Do zrobienia:** skrypt `explain/002-list.sql` ma identyfikatory i frazy ze starego zbioru, a
   `docs/wydajnosc.md` i pomiar zmiany masowej (103 s na 23 068 produktach) opisują stare dane.
+
+## Podział backendu na warstwy — 2026-11-30 23:49 – 2026-12-01 00:21
+Decyzja „Struktura backendu” w `decisions.md`. Commity od `3c984dd` do `2d4ec99`.
+- Każdy obszar (`product`, `category`, `attribute`, `dictionary`, `bulk`) ma warstwy `web`, `web/dto`, `web/mapper`
+  (MapStruct 1.6.3), `service` (interfejs + `Impl`), `repository` (Spring Data JPA do zapisu, `Jdbc…Repository`
+  z interfejsem do ręcznego SQL), `domain`. Wspólne w `common`: `ValidationException` (zastąpił
+  `ListParametersException` i `ProductValidationException`), `NotFoundException`, `SqlLike`, `ApiExceptionHandler`.
+- Przy okazji: `BulkJobService` rozbity na serwis i `JdbcBulkJobRepository` (cały SQL zmiany masowej, także
+  workera); warunek `WHERE` listy wydzielony do `ProductFilterSql`, wspólnego dla listy i zmiany masowej;
+  `ProductValidator.checkValue` przyjmuje typ atrybutu, więc zmiana masowa nie buduje sztucznego
+  `EffectiveAttributeDefinition`; atrybuty czytane z `@EntityGraph` (słownik w tym samym zapytaniu, bo
+  `open-in-view: false`).
+- Zmiany zachowania API (kształt JSON bez zmian):
+  - `detail` odpowiedzi 400 to zawsze „Validation failed” (frontend czyta tylko `errors`);
+  - `PUT` nieistniejącego produktu: 404 z serwisu, bez dodatkowego zapytania w kontrolerze;
+  - zlecenie zmiany masowej z `clear: true` i błędną liczbą w `value` dostaje 400 `WRONG_TYPE` (wcześniej
+    wartość była ignorowana).
+- Weryfikacja: 95 testów backendu bez błędów po każdym commicie (`mvn clean test` w WSL);
+  `docker compose up -d --build` na istniejących danych: start 7,5 s, Flyway bez migracji, brak błędów w logach.
+  Smoke test API przez nginx: lista (200 000, fraza „kar” 6 719), 400 z `errors`, kategorie (500) i pola
+  formularza, atrybuty (300, 65 słownikowych), podpowiedzi i etykieta wartości, 404, `PUT` 200 → 409 starą wersją,
+  zmiana masowa na 1 produkcie do `DONE` z raportem. Przeglądarka: lista, formularz, strona operacji; konsola czysta.
+- Skutki uboczne na danych deweloperskich: operacja zmiany masowej nr 1 (produkt 1, ta sama wartość
+  atrybutu 175), podbite wersje produktów 1 i 10994. `down -v && up` przywraca dane generatora.
+- **Do zrobienia:** pomiar zmiany masowej (103 s) i zapisu formularza (44 ms) sprzed podziału — ścieżka zapisu
+  idzie teraz przez repozytoria Spring Data; liczby zapytań i czasów nie mierzyłem ponownie.

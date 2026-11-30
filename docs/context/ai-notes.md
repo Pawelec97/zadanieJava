@@ -28,11 +28,17 @@ Godziny lokalne.
 | 29.11 19:08 | Zgodnie z pierwotnym `CLAUDE.md` commity robiłem sam po review | Poprosiłem agenta o commity | Agent nie zmienił zasady po cichu. Zapytał o dwie rzeczy (kiedy commit; czy dopisek `Co-Authored-By`) i poprawił `CLAUDE.md` i konstytucję (v1.1.0). Wybrałem commity bez dopisków, dla spójności z wcześniejszą historią |
 | 30.11 08:50 | Plan zakładał ADR-y po implementacji | „Co do ADR to teraz już bez sensu na tym etapie” | Tabela decyzji z alternatywami w `docs/architektura.md` zamiast osobnych plików ADR (prostota, konstytucja V) |
 | 30.11 wieczór | README był jednym długim plikiem, a dokumentacja pełna skrótów i kalk („niezmiennik ACTIVE”) | „To musi być wygodne do czytania dla człowieka” | README jako spis z linkami, osobne dokumenty w `docs/` (architektura, mapa kodu, wydajność, uproszczenia, praca z AI) przepisane prostą polszczyzną według wskazówek skilla miodkuj; frontend podzielony na katalogi według ekranów; kotwice linków bez polskich znaków, bo podgląd IntelliJ ich nie odnajdywał |
+| 30.11 23:40 | Zapytany o organizację backendu agent odradzał interfejsy z jedną implementacją, DTO, MapStruct i osobne klasy pomocnicze („abstrakcje na zapas”, dużo zmian przed rozmową) | „to są dobre praktyki (…) priorytetem jest czytelność, chcemy żeby człowiek dobrze rozumiał ten kod” | Agent zadał trzy pytania (układ pakietów, gdzie interfejsy, zakres MapStruct), zapisał decyzję w `decisions.md` i `CLAUDE.md`, a potem przebudował backend w pięciu porcjach, każda po zielonych 95 testach |
+| 01.12 00:15 | Po przebudowie agent zaktualizował mapę kodu tylko o główne klasy | „mapa kodu musi zostać zaktualizowana”, potem „odnośniki nie działają” | Mapa wymienia każdy plik według obszaru i warstwy. Dwie kotwice, które agent dodał, prowadziły do nagłówków z polskimi znakami; jego skrypt kontrolny usuwał ogonki, więc ich nie wykrył. Poprawione na kotwice ASCII i sprawdzone skryptem, który liczy kotwice tak jak podgląd |
 
 ## 3. Rekomendacje agenta a moje wybory
 
-- **Jedyny wybór wbrew rekomendacji: commity bez dopisku AI.** Agent proponował `Co-Authored-By`. Wybrałem brak
-  dopisku, bo wcześniejsze commity go nie miały, a pracę z AI opisuję jawnie w README.
+- **Wybory wbrew rekomendacji:**
+  - commity bez dopisku AI. Agent proponował `Co-Authored-By`. Wybrałem brak dopisku, bo wcześniejsze commity
+    go nie miały, a pracę z AI opisuję jawnie w README;
+  - warstwy w backendzie (30.11). Agent radził zostać przy płaskich pakietach według funkcji, bez interfejsów,
+    DTO i MapStruct. Wybrałem układ funkcja + warstwy z interfejsami serwisów i repozytoriów, DTO i MapStruct,
+    bo priorytetem jest czytelność kodu dla osoby, która go przegląda.
 - Pozostałe rekomendacje przyjąłem. Dlatego na rozmowie muszę umieć uzasadnić każdą z nich sam. Uzasadnienia
   i odrzucone alternatywy są w `decisions.md`, w Clarifications specyfikacji i w `research.md`. Przykłady
   z clarify:
@@ -42,7 +48,7 @@ Godziny lokalne.
 
 ## 4. Błędy agenta złapane przez testy, przeglądarkę albo pomiar
 
-Każdy z nich naprawiony przed commitem porcji, poza ostatnim, który poszedł osobnym `fix(bulk)`.
+Każdy z nich naprawiony przed commitem porcji, poza 11., który poszedł osobnym `fix(bulk)`.
 
 1. **Kompilacja generatora** (001): sterownik PostgreSQL miał w `pom.xml` zasięg `runtime`, a `COPY` potrzebuje
    jego API przy kompilacji. Złapane przez build.
@@ -71,6 +77,9 @@ Każdy z nich naprawiony przed commitem porcji, poza ostatnim, który poszedł o
     `fix(bulk): save partial batch results on shutdown`: worker kończy bieżący produkt i zapisuje wyniki części
     partii, a `ENTRYPOINT` w formie exec przekazuje Javie SIGTERM. Ryzyko przy twardym zabiciu procesu opisane
     w `docs/uproszczenia.md`.
+12. **Stare klasy po przenosinach** (podział na warstwy): `mvn test` bez `clean` zostawił w `target/` klasę
+    `ApiExceptionHandler` ze starego pakietu i kontekst Springa nie wstał (dwa beany o tej samej nazwie).
+    Od tego czasu testy po przenosinach zawsze z `clean`.
 
 ## 5. Uczciwość raportowania (na co uważałem)
 
