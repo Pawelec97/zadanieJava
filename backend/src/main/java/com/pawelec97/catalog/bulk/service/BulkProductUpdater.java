@@ -1,5 +1,8 @@
-package com.pawelec97.catalog.bulk;
+package com.pawelec97.catalog.bulk.service;
 
+import com.pawelec97.catalog.bulk.domain.BulkChange;
+import com.pawelec97.catalog.bulk.domain.BulkItemOutcome;
+import com.pawelec97.catalog.bulk.domain.BulkItemResult;
 import com.pawelec97.catalog.category.EffectiveAttributesQuery;
 import com.pawelec97.catalog.category.EffectiveAttributesQuery.EffectiveAttributeDefinition;
 import com.pawelec97.catalog.common.ValidationException;
@@ -42,24 +45,15 @@ class BulkProductUpdater {
     private final ProductService products;
     private final TransactionTemplate newTransaction;
 
-    BulkProductUpdater(EffectiveAttributesQuery effectiveAttributes,
-                       ProductService products, PlatformTransactionManager transactionManager) {
+    BulkProductUpdater(EffectiveAttributesQuery effectiveAttributes, ProductService products,
+                       PlatformTransactionManager transactionManager) {
         this.effectiveAttributes = effectiveAttributes;
         this.products = products;
         this.newTransaction = new TransactionTemplate(transactionManager);
         this.newTransaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
 
-    /** Co ustawić: {@code value == null} — wyczyść wartość atrybutu. */
-    record Change(long attributeId, AttributeValue value) {
-    }
-
-    enum Result { CHANGED, SKIPPED, FAILED }
-
-    record Outcome(long productId, Result result, String reason) {
-    }
-
-    Outcome apply(long productId, Change change) {
+    BulkItemOutcome apply(long productId, BulkChange change) {
         try {
             try {
                 return newTransaction.execute(status -> applyOnce(productId, change, status));
@@ -68,20 +62,17 @@ class BulkProductUpdater {
                 return newTransaction.execute(status -> applyOnce(productId, change, status));
             }
         } catch (ObjectOptimisticLockingFailureException | OptimisticLockException e) {
-            return new Outcome(productId, Result.FAILED, CONCURRENT_MODIFICATION);
+            return new BulkItemOutcome(productId, BulkItemResult.FAILED, CONCURRENT_MODIFICATION);
         } catch (RuntimeException e) {
             // Błąd jednego produktu nie przerywa operacji (FR-013).
             log.warn("Bulk update of product {} failed", productId, e);
-            return new Outcome(productId, Result.FAILED, UNEXPECTED);
+            return new BulkItemOutcome(productId, BulkItemResult.FAILED, UNEXPECTED);
         }
     }
 
-    private Outcome applyOnce(long productId, Change change, TransactionStatus status) {
-        Optional<ProductDetails> found = products.findDetails(productId);
-        if (found.isEmpty()) {
-            throw new IllegalStateException("Product " + productId + " from bulk snapshot not found");
-        }
-        ProductDetails product = found.get();
+    private BulkItemOutcome applyOnce(long productId, BulkChange change, TransactionStatus status) {
+        ProductDetails product = products.findDetails(productId)
+                .orElseThrow(() -> new IllegalStateException("Product " + productId + " from bulk snapshot not found"));
 
         // Dla „wyczyść” walidator nie ma czego odrzucić (brak wartości), więc przynależność sprawdzamy wprost —
         // tym samym zapytaniem efektywnych atrybutów, z którego korzysta zapis (research R4, FR-008).
@@ -89,25 +80,26 @@ class BulkProductUpdater {
                 .filter(a -> a.attributeId() == change.attributeId())
                 .findFirst();
         if (attribute.isEmpty()) {
-            return new Outcome(productId, Result.SKIPPED, ATTRIBUTE_NOT_IN_CATEGORY);
+            return new BulkItemOutcome(productId, BulkItemResult.SKIPPED, ATTRIBUTE_NOT_IN_CATEGORY);
         }
 
         Map<Long, List<AttributeValue>> values = new LinkedHashMap<>();
         for (ProductAttributeValues current : product.attributes()) {
-            values.put(current.attributeId(), current.values().stream().map(LabeledAttributeValue::toAttributeValue).toList());
+            values.put(current.attributeId(),
+                    current.values().stream().map(LabeledAttributeValue::toAttributeValue).toList());
         }
         // Zastąp (decyzja 11): ustawiana wartość zamiast wszystkich dotychczasowych; „wyczyść” — brak wartości.
-        values.put(change.attributeId(), change.value() == null ? List.of() : List.of(change.value()));
+        values.put(change.attributeId(), change.clear() ? List.of() : List.of(change.value()));
 
         try {
             // Wersja odczytana przed chwilą: zapis z formularza w międzyczasie → konflikt, nie ciche nadpisanie (FR-012).
             products.save(new ProductCommand(product.id(), product.version(), product.ean(), product.name(),
                     product.categoryId(), product.status(), values));
-            return new Outcome(productId, Result.CHANGED, null);
+            return new BulkItemOutcome(productId, BulkItemResult.CHANGED, null);
         } catch (ValidationException e) {
             // Odrzucenie przez walidację produktu = pominięcie z powodem (FR-007, FR-009); nic nie zapisujemy.
             status.setRollbackOnly();
-            return new Outcome(productId, Result.SKIPPED, reasonOf(e, attribute.get()));
+            return new BulkItemOutcome(productId, BulkItemResult.SKIPPED, reasonOf(e, attribute.get()));
         }
     }
 

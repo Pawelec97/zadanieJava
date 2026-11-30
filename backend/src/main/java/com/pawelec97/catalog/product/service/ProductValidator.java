@@ -120,22 +120,29 @@ public final class ProductValidator {
         return new ArrayList<>(distinct);
     }
 
+    private static String checkValue(EffectiveAttributeDefinition attribute, AttributeValue value,
+                                     Map<Long, Long> dictionaryOfValue) {
+        return checkValue(attribute.type(), attribute.dictionaryId(), value, dictionaryOfValue);
+    }
+
     /**
-     * Jedna niepusta wartość względem typu atrybutu.
+     * Jedna niepusta wartość względem typu atrybutu. Publiczna, bo tę samą regułę stosuje zmiana masowa
+     * do wartości z definicji operacji (004, research R5).
      *
+     * @param dictionaryId słownik atrybutu ({@code null} dla atrybutów niesłownikowych)
      * @param dictionaryOfValue dictValueId → dictionaryId (potrzebne tylko dla wartości słownikowej)
      * @return kod błędu albo {@code null}, gdy wartość poprawna
      */
-    public static String checkValue(EffectiveAttributeDefinition attribute, AttributeValue value,
+    public static String checkValue(AttributeType type, Long dictionaryId, AttributeValue value,
                                     Map<Long, Long> dictionaryOfValue) {
-        if (!hasOnlyFieldFor(attribute.type(), value)) {
+        if (!hasOnlyFieldFor(type, value)) {
             return "WRONG_TYPE";
         }
-        return switch (attribute.type()) {
+        return switch (type) {
             case TEXT -> value.text().length() > TEXT_MAX ? "TOO_LONG" : null;
             case NUMBER -> checkNumber(value.number());
             case BOOLEAN -> null;
-            case DICTIONARY -> attribute.dictionaryId().equals(dictionaryOfValue.get(value.dictValueId()))
+            case DICTIONARY -> dictionaryId.equals(dictionaryOfValue.get(value.dictValueId()))
                     ? null
                     : "DICTIONARY_VALUE_NOT_ALLOWED";
         };
