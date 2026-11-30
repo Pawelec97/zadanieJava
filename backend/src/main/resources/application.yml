@@ -16,6 +16,11 @@ spring:
         jdbc:
           batch_size: 50   # wstawienia wartości produktu jednym batchem zamiast N INSERT-ów
         order_inserts: true
+  task:
+    scheduling:
+      shutdown:           # przy zamknięciu worker zmiany masowej dokańcza produkt i zapisuje wyniki partii
+        await-termination: true
+        await-termination-period: 5s
 
 catalog:
   generator:              # wolumen docelowy z zadania (spec 001, FR-019)

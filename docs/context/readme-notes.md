@@ -129,6 +129,13 @@ Skrypt: `docs/context/explain/002-list.sql`, pełny wynik: `docs/context/explain
 - Testy: `BulkJobIT` (11): mieszane kategorie, ACTIVE/DRAFT przy wyczyszczeniu wymaganego, zastąpienie
   wielowartościowego, kompletność DRAFT, konflikt formularza otwartego przed operacją, snapshot, ręczny wybór,
   `400` przed startem, `RUNNING → INTERRUPTED` po restarcie.
+- Restart w trakcie (`docker compose restart backend` przy ~4 500/23 068): status „przerwana” z dotychczasowymi
+  wynikami, pozostałe pozycje nieprzetworzone, kolejna operacja startuje normalnie. Pierwsza próba pokazała lukę:
+  279 produktów z partii w toku było zapisanych, a w raporcie nieprzetworzonych (wyniki zapisywane raz na partię).
+  Poprawka: przy zamykaniu aplikacji worker kończy bieżący produkt i zapisuje wyniki zrobionej części partii,
+  scheduler czeka na to do 5 s — po poprawce 0 takich produktów. Twarde zabicie procesu (`kill -9`, awaria)
+  nadal może zostawić do 499 produktów zmienionych bez wyniku; pełna zgodność wymagałaby zapisu wyniku w tej
+  samej transakcji co produkt (kosztem jednego zapytania na produkt).
 
 ## Uproszczenia i co dalej (spec 004)
 - **Kolejka w tabeli, jeden worker** (`@Scheduled` + `FOR UPDATE SKIP LOCKED`). Przy wielu instancjach SKIP LOCKED

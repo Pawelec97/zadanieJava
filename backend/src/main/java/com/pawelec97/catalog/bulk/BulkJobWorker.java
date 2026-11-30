@@ -9,6 +9,8 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.event.ContextClosedEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -33,6 +35,7 @@ public class BulkJobWorker {
     private final BulkProductUpdater updater;
     private final boolean pollerEnabled;
     private volatile boolean recovered;
+    private volatile boolean stopping;
 
     BulkJobWorker(JdbcTemplate jdbc, TransactionTemplate transaction, BulkProductUpdater updater,
                   @Value("${catalog.bulk.poller-enabled}") boolean pollerEnabled) {
@@ -67,8 +70,22 @@ public class BulkJobWorker {
         return interrupted;
     }
 
+    /**
+     * Zamykanie aplikacji (zdarzenie przed niszczeniem beanów): bieżący produkt się kończy, wyniki zrobionej części
+     * partii są zapisywane, a operacja zostaje {@code RUNNING} → po starcie {@code INTERRUPTED}. Bez tego produkty
+     * z przerwanej partii byłyby zmienione, a w raporcie nieprzetworzone (FR-018). Scheduler czeka na to przy
+     * zamknięciu ({@code spring.task.scheduling.shutdown.await-termination}).
+     */
+    @EventListener(ContextClosedEvent.class)
+    public void stop() {
+        stopping = true;
+    }
+
     /** Podejmuje i wykonuje do końca najstarszą oczekującą operację; {@code false}, gdy nie ma żadnej. */
     public boolean runOnce() {
+        if (stopping) {
+            return false;
+        }
         List<Long> claimed = jdbc.queryForList("""
                 UPDATE bulk_job SET status = 'RUNNING', started_at = now()
                 WHERE id = (SELECT id FROM bulk_job WHERE status = 'PENDING' ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED)
@@ -85,6 +102,11 @@ public class BulkJobWorker {
         while (!(batch = nextBatch(jobId)).isEmpty()) {
             List<Outcome> outcomes = new ArrayList<>(batch.size());
             for (long productId : batch) {
+                if (stopping) {
+                    saveOutcomes(jobId, outcomes);
+                    log.warn("Bulk job {} stopped by shutdown", jobId);
+                    return false;
+                }
                 outcomes.add(updater.apply(productId, change));
             }
             saveOutcomes(jobId, outcomes);
