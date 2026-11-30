@@ -3,8 +3,9 @@
 Panel katalogu produktów sklepu internetowego: drzewo kategorii z dziedziczonymi atrybutami, lista z filtrami
 na 200 000 produktów, dynamiczny formularz z równoczesną edycją i zmiana masowa w tle.
 
-Niezmiennik zadania — **produkt `ACTIVE` zawsze ma komplet wymaganych atrybutów swojej kategorii
-(z odziedziczonymi)** — jest pilnowany w jednym miejscu w domenie, niezależnie od ścieżki zmiany.
+Najważniejsza reguła zadania brzmi: **produkt aktywny zawsze ma wypełnione wszystkie wymagane atrybuty swojej
+kategorii, łącznie z odziedziczonymi.** Pilnuje jej jedno miejsce w kodzie, niezależnie od tego, jak produkt
+jest zmieniany.
 
 **Stack:** Java 21, Spring Boot 3, PostgreSQL 16, Flyway · React + TypeScript, Vite, Mantine, TanStack Query,
 React Hook Form + zod · JUnit 5 + Testcontainers, Vitest.
@@ -15,7 +16,7 @@ React Hook Form + zod · JUnit 5 + Testcontainers, Vitest.
 
 | Dokument | Co w nim jest |
 |---|---|
-| [Architektura i decyzje](docs/architektura.md) | model danych, reguła ACTIVE, lista, formularz, zmiana masowa, generator, testy — każda decyzja z odrzuconymi alternatywami |
+| [Architektura i decyzje](docs/architektura.md) | model danych, reguła produktu aktywnego, lista, formularz, zmiana masowa, generator, testy — każda decyzja z odrzuconymi alternatywami |
 | [Wydajność](docs/wydajnosc.md) | `EXPLAIN ANALYZE` zapytań listy na pełnych danych, indeksy, czasy formularza i zmiany masowej |
 | [Uproszczenia i co dalej](docs/uproszczenia.md) | czego świadomie nie zrobiłem (Kafka, Redis, Elasticsearch, edycja drzewa…) i jak bym to rozwinął |
 | [Praca z AI](docs/praca-z-ai.md) | proces Spec Kit + Claude Code, gdzie korygowałem agenta, jakie błędy złapały testy i ręczna weryfikacja |
@@ -26,15 +27,15 @@ Materiały robocze: [`docs/context/`](docs/context) (treść zadania, decyzje, n
 ## W skrócie
 
 - **Jedna ścieżka zapisu.** Formularz, zmiana kategorii i zmiana masowa przechodzą przez `ProductService.save` —
-  walidacja i zapis w jednej transakcji, do tego `CHECK` w bazie. → [szczegóły](docs/architektura.md#niezmiennik-active)
+  walidacja i zapis w jednej transakcji, do tego `CHECK` w bazie. → [szczegóły](docs/architektura.md#3-najważniejsza-reguła-produkt-aktywny)
 - **Model:** EAV z typowanymi kolumnami, drzewo jako materialized path, kompletność liczona przy zapisie.
-  → [model danych](docs/architektura.md#model-danych)
+  → [model danych](docs/architektura.md#2-model-danych)
 - **Lista:** ręcznie składany SQL, stan w adresie URL; najgorszy zmierzony przypadek 64 ms.
   → [wydajność](docs/wydajnosc.md)
 - **Równoczesna edycja:** optymistyczne blokowanie, `409` bez utraty wpisanych danych.
-  → [formularz](docs/architektura.md#formularz-i-równoczesna-edycja)
+  → [formularz](docs/architektura.md#5-formularz-produktu)
 - **Zmiana masowa:** job w tabeli, snapshot produktów, częściowy sukces z raportem; 23 068 produktów w 103 s.
-  → [zmiana masowa](docs/architektura.md#zmiana-masowa)
+  → [zmiana masowa](docs/architektura.md#6-zmiana-masowa)
 
 ---
 
@@ -71,7 +72,7 @@ cd backend && ./mvnw test      # 94 testy, w tym integracyjne na prawdziwym Post
 cd frontend && npm test        # Vitest: reguły formularza i parametry listy
 ```
 
-Co jest testowane i gdzie: [architektura → testy](docs/architektura.md#testy).
+Co jest testowane i gdzie: [architektura → testy](docs/architektura.md#8-testy).
 
 ## Struktura repozytorium
 

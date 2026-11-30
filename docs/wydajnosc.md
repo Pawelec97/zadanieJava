@@ -54,3 +54,7 @@ ale jedyna ścieżka zapisu przez `ProductService.save` wystarcza i nie trzeba b
 
 Czysty start w WSL2: generator (migracja `V2`, `COPY`) 54–58 s, aplikacja gotowa po 65–72 s. Kolejne starty
 ok. 5 s (Flyway: „Schema is up to date”). Szczegóły pomiarów: [`readme-notes.md`](context/readme-notes.md).
+
+Rozkład wygenerowanych danych: drzewo o głębokości do 6 poziomów z liśćmi na 5 różnych poziomach; wartości
+słownika według rozkładu Zipfa (1% najczęstszych wartości to 68,6% użyć); 30% szkiców, z czego 80% niekompletnych;
+25 236 EAN-ów z zerem na początku.
