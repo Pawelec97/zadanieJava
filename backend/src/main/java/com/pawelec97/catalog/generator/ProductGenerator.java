@@ -1,6 +1,6 @@
 package com.pawelec97.catalog.generator;
 
-import com.pawelec97.catalog.attribute.AttributeType;
+import com.pawelec97.catalog.attribute.domain.AttributeType;
 import com.pawelec97.catalog.generator.AttributeGenerator.CatalogDefinition;
 import com.pawelec97.catalog.generator.AttributeGenerator.GenAttribute;
 import com.pawelec97.catalog.product.domain.AttributeValue;

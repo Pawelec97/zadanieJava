@@ -1,6 +1,6 @@
-package com.pawelec97.catalog.attribute;
+package com.pawelec97.catalog.attribute.domain;
 
-import com.pawelec97.catalog.dictionary.Dictionary;
+import com.pawelec97.catalog.dictionary.domain.Dictionary;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;

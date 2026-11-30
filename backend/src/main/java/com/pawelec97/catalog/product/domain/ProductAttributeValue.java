@@ -1,7 +1,7 @@
 package com.pawelec97.catalog.product.domain;
 
-import com.pawelec97.catalog.attribute.Attribute;
-import com.pawelec97.catalog.dictionary.DictionaryValue;
+import com.pawelec97.catalog.attribute.domain.Attribute;
+import com.pawelec97.catalog.dictionary.domain.DictionaryValue;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;

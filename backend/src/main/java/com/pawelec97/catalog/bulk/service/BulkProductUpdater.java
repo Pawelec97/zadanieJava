@@ -3,8 +3,8 @@ package com.pawelec97.catalog.bulk.service;
 import com.pawelec97.catalog.bulk.domain.BulkChange;
 import com.pawelec97.catalog.bulk.domain.BulkItemOutcome;
 import com.pawelec97.catalog.bulk.domain.BulkItemResult;
-import com.pawelec97.catalog.category.EffectiveAttributesQuery;
-import com.pawelec97.catalog.category.EffectiveAttributesQuery.EffectiveAttributeDefinition;
+import com.pawelec97.catalog.category.repository.EffectiveAttributeDefinition;
+import com.pawelec97.catalog.category.repository.EffectiveAttributeRepository;
 import com.pawelec97.catalog.common.ValidationException;
 import com.pawelec97.catalog.product.domain.AttributeValue;
 import com.pawelec97.catalog.product.repository.LabeledAttributeValue;
@@ -41,11 +41,11 @@ class BulkProductUpdater {
     static final String CONCURRENT_MODIFICATION = "CONCURRENT_MODIFICATION";
     static final String UNEXPECTED = "UNEXPECTED";
 
-    private final EffectiveAttributesQuery effectiveAttributes;
+    private final EffectiveAttributeRepository effectiveAttributes;
     private final ProductService products;
     private final TransactionTemplate newTransaction;
 
-    BulkProductUpdater(EffectiveAttributesQuery effectiveAttributes, ProductService products,
+    BulkProductUpdater(EffectiveAttributeRepository effectiveAttributes, ProductService products,
                        PlatformTransactionManager transactionManager) {
         this.effectiveAttributes = effectiveAttributes;
         this.products = products;

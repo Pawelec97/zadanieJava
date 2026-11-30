@@ -1,4 +1,4 @@
-package com.pawelec97.catalog.attribute;
+package com.pawelec97.catalog.attribute.domain;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;

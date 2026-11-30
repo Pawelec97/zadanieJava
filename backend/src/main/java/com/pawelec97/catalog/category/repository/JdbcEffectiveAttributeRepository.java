@@ -1,11 +1,11 @@
-package com.pawelec97.catalog.category;
+package com.pawelec97.catalog.category.repository;
 
-import com.pawelec97.catalog.attribute.AttributeType;
+import com.pawelec97.catalog.attribute.domain.AttributeType;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Repository;
 
 /**
  * Atrybuty obowiązujące produkt w kategorii (FR-005): przypisania z kategorii i wszystkich
@@ -13,8 +13,8 @@ import org.springframework.stereotype.Component;
  * „wymagany gdziekolwiek na ścieżce” ({@code bool_or}). Jedno zapytanie, bez rekursji i N+1.
  * Kolejność jak w formularzu (003): najpierw wymagane, potem opcjonalne, w grupach po nazwie.
  */
-@Component
-public class EffectiveAttributesQuery {
+@Repository
+public class JdbcEffectiveAttributeRepository implements EffectiveAttributeRepository {
 
     private static final String SQL = """
             SELECT a.id, a.code, a.name, a.type, a.multi_value, a.dictionary_id, bool_or(ca.required) AS required
@@ -42,10 +42,11 @@ public class EffectiveAttributesQuery {
 
     private final JdbcTemplate jdbc;
 
-    public EffectiveAttributesQuery(JdbcTemplate jdbc) {
+    public JdbcEffectiveAttributeRepository(JdbcTemplate jdbc) {
         this.jdbc = jdbc;
     }
 
+    @Override
     public List<EffectiveAttributeDefinition> forCategory(long categoryId) {
         return jdbc.query(SQL, (rs, i) -> new EffectiveAttributeDefinition(
                 rs.getLong("id"),
@@ -57,7 +58,7 @@ public class EffectiveAttributesQuery {
                 rs.getBoolean("required")), categoryId);
     }
 
-    /** attributeId → kategoria pochodzenia; {@code level} rośnie od korzenia w dół ścieżki. */
+    @Override
     public Map<Long, AttributeOrigin> originsForCategory(long categoryId) {
         Map<Long, AttributeOrigin> origins = new HashMap<>();
         jdbc.query(ORIGIN_SQL, rs -> {
@@ -65,12 +66,5 @@ public class EffectiveAttributesQuery {
                     new AttributeOrigin(rs.getLong("id"), rs.getString("name"), rs.getInt("path_length")));
         }, categoryId);
         return origins;
-    }
-
-    public record AttributeOrigin(long categoryId, String categoryName, int level) {
-    }
-
-    public record EffectiveAttributeDefinition(long attributeId, String code, String name, AttributeType type,
-                                               boolean multiValue, Long dictionaryId, boolean required) {
     }
 }

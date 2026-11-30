@@ -1,4 +1,4 @@
-package com.pawelec97.catalog.dictionary;
+package com.pawelec97.catalog.dictionary.domain;
 
 import java.text.Normalizer;
 import java.util.Locale;

@@ -1,9 +1,8 @@
-package com.pawelec97.catalog.dictionary;
+package com.pawelec97.catalog.dictionary.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.pawelec97.catalog.TestcontainersConfiguration;
-import com.pawelec97.catalog.dictionary.DictionaryService.DictionaryValueRef;
 import com.pawelec97.catalog.product.domain.AttributeValue;
 import com.pawelec97.catalog.product.domain.ProductStatus;
 import com.pawelec97.catalog.product.service.ProductCommand;

@@ -1,7 +1,7 @@
 package com.pawelec97.catalog.generator;
 
-import com.pawelec97.catalog.attribute.AttributeType;
-import com.pawelec97.catalog.dictionary.DictionaryNormalizer;
+import com.pawelec97.catalog.attribute.domain.AttributeType;
+import com.pawelec97.catalog.dictionary.domain.DictionaryNormalizer;
 import com.pawelec97.catalog.generator.CategoryTreeGenerator.GenCategory;
 import com.pawelec97.catalog.product.domain.EffectiveAttribute;
 import java.util.ArrayList;

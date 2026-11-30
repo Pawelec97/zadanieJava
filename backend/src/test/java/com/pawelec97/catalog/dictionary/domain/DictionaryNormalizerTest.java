@@ -1,4 +1,4 @@
-package com.pawelec97.catalog.dictionary;
+package com.pawelec97.catalog.dictionary.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

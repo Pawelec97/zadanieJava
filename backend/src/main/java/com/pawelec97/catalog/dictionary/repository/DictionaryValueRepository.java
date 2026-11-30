@@ -1,6 +1,6 @@
 package com.pawelec97.catalog.dictionary.repository;
 
-import com.pawelec97.catalog.dictionary.DictionaryValue;
+import com.pawelec97.catalog.dictionary.domain.DictionaryValue;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -8,7 +8,8 @@ import java.util.stream.Collectors;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
-public interface DictionaryValueRepository extends JpaRepository<DictionaryValue, Long> {
+/** Wartości słowników: JPA (referencje przy zapisie produktu) i zapytania SQL z {@link DictionaryValueQueries}. */
+public interface DictionaryValueRepository extends JpaRepository<DictionaryValue, Long>, DictionaryValueQueries {
 
     @Query("""
             SELECT new com.pawelec97.catalog.dictionary.repository.ValueInDictionary(v.id, v.dictionary.id)

@@ -1,11 +1,12 @@
-package com.pawelec97.catalog.attribute;
+package com.pawelec97.catalog.attribute.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.pawelec97.catalog.TestcontainersConfiguration;
-import com.pawelec97.catalog.attribute.AttributeController.ValueOption;
+import com.pawelec97.catalog.common.NotFoundException;
 import com.pawelec97.catalog.common.ValidationException;
+import com.pawelec97.catalog.dictionary.repository.DictionaryValueOption;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -13,16 +14,15 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 /** Podpowiedzi wartości słownika do filtra listy (FR-009). */
 @SpringBootTest
 @Import(TestcontainersConfiguration.class)
 @Transactional
-class AttributeValuesIT {
+class AttributeServiceIT {
 
     @Autowired
-    AttributeController controller;
+    AttributeService service;
 
     @Autowired
     JdbcTemplate jdbc;
@@ -44,26 +44,26 @@ class AttributeValuesIT {
 
     @Test
     void prefixMatchesComeFirstAndMatchingIgnoresCaseAndSpaces() {
-        assertThat(controller.values(940001, "  ZN ", 20)).extracting(ValueOption::value)
+        assertThat(service.suggestValues(940001, "  ZN ", 20)).extracting(DictionaryValueOption::value)
                 .containsExactly("Znak", "Bazna");   // „Znak” zaczyna się od frazy — przed „Bazna” mimo alfabetu
     }
 
     @Test
     void likeWildcardsInPhraseAreLiteral() {
-        assertThat(controller.values(940001, "0%_", 20)).extracting(ValueOption::value).containsExactly("50%_Off");
-        assertThat(controller.values(940001, "n%", 20)).isEmpty();
+        assertThat(service.suggestValues(940001, "0%_", 20)).extracting(DictionaryValueOption::value).containsExactly("50%_Off");
+        assertThat(service.suggestValues(940001, "n%", 20)).isEmpty();
     }
 
     @Test
     void rejectsShortPhraseAndNonDictionaryAttribute() {
-        assertThatThrownBy(() -> controller.values(940001, "z", 20)).isInstanceOf(ValidationException.class);
-        assertThatThrownBy(() -> controller.values(940002, "zn", 20)).isInstanceOf(ValidationException.class);
-        assertThatThrownBy(() -> controller.values(999999999, "zn", 20)).isInstanceOf(ResponseStatusException.class);
+        assertThatThrownBy(() -> service.suggestValues(940001, "z", 20)).isInstanceOf(ValidationException.class);
+        assertThatThrownBy(() -> service.suggestValues(940002, "zn", 20)).isInstanceOf(ValidationException.class);
+        assertThatThrownBy(() -> service.suggestValues(999999999, "zn", 20)).isInstanceOf(NotFoundException.class);
     }
 
     @Test
     void singleValueLabelOnlyFromAttributeDictionary() {
-        assertThat(controller.value(940001, 940001).value()).isEqualTo("Znak");
-        assertThatThrownBy(() -> controller.value(940001, 1)).isInstanceOf(ResponseStatusException.class);
+        assertThat(service.findValue(940001, 940001).value()).isEqualTo("Znak");
+        assertThatThrownBy(() -> service.findValue(940001, 1)).isInstanceOf(NotFoundException.class);
     }
 }

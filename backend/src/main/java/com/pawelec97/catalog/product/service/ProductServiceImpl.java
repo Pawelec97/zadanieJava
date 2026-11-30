@@ -1,10 +1,10 @@
 package com.pawelec97.catalog.product.service;
 
 import com.pawelec97.catalog.attribute.repository.AttributeRepository;
-import com.pawelec97.catalog.category.Category;
-import com.pawelec97.catalog.category.EffectiveAttributesQuery;
-import com.pawelec97.catalog.category.EffectiveAttributesQuery.EffectiveAttributeDefinition;
+import com.pawelec97.catalog.category.domain.Category;
 import com.pawelec97.catalog.category.repository.CategoryRepository;
+import com.pawelec97.catalog.category.repository.EffectiveAttributeDefinition;
+import com.pawelec97.catalog.category.repository.EffectiveAttributeRepository;
 import com.pawelec97.catalog.common.NotFoundException;
 import com.pawelec97.catalog.common.ValidationException;
 import com.pawelec97.catalog.dictionary.repository.DictionaryValueRepository;
@@ -51,13 +51,13 @@ public class ProductServiceImpl implements ProductService {
     private final CategoryRepository categories;
     private final AttributeRepository attributes;
     private final DictionaryValueRepository dictionaryValues;
-    private final EffectiveAttributesQuery effectiveAttributes;
+    private final EffectiveAttributeRepository effectiveAttributes;
     private final Clock clock = Clock.systemUTC();
 
     public ProductServiceImpl(ProductRepository products, ProductAttributeValueRepository productValues,
                               ProductDetailsRepository details, ProductListRepository list,
                               CategoryRepository categories, AttributeRepository attributes,
-                              DictionaryValueRepository dictionaryValues, EffectiveAttributesQuery effectiveAttributes) {
+                              DictionaryValueRepository dictionaryValues, EffectiveAttributeRepository effectiveAttributes) {
         this.products = products;
         this.productValues = productValues;
         this.details = details;

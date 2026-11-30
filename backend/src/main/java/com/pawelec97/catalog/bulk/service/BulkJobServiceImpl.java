@@ -1,6 +1,6 @@
 package com.pawelec97.catalog.bulk.service;
 
-import com.pawelec97.catalog.attribute.Attribute;
+import com.pawelec97.catalog.attribute.domain.Attribute;
 import com.pawelec97.catalog.attribute.repository.AttributeRepository;
 import com.pawelec97.catalog.bulk.domain.BulkChange;
 import com.pawelec97.catalog.bulk.domain.BulkJobStatus;

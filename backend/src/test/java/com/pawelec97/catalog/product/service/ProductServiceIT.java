@@ -7,7 +7,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.pawelec97.catalog.TestcontainersConfiguration;
-import com.pawelec97.catalog.category.EffectiveAttributesQuery;
+import com.pawelec97.catalog.category.repository.EffectiveAttributeRepository;
 import com.pawelec97.catalog.common.ValidationException;
 import com.pawelec97.catalog.product.domain.AttributeValue;
 import com.pawelec97.catalog.product.domain.Product;
@@ -201,7 +201,7 @@ class ProductServiceIT {
     // --- US3: dziedziczenie, zaostrzanie, tylko liść ---
 
     @Autowired
-    EffectiveAttributesQuery effectiveAttributes;
+    EffectiveAttributeRepository effectiveAttributes;
 
     @Test
     void leafInheritsAttributesFromAncestors() {

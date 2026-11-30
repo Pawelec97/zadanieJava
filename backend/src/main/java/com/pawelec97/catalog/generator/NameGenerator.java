@@ -1,6 +1,6 @@
 package com.pawelec97.catalog.generator;
 
-import com.pawelec97.catalog.attribute.AttributeType;
+import com.pawelec97.catalog.attribute.domain.AttributeType;
 import java.util.Random;
 
 /**

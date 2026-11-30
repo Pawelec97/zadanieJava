@@ -1,6 +1,6 @@
 package com.pawelec97.catalog.product.domain;
 
-import com.pawelec97.catalog.category.Category;
+import com.pawelec97.catalog.category.domain.Category;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;

@@ -1,4 +1,4 @@
-package com.pawelec97.catalog.category;
+package com.pawelec97.catalog.category.domain;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

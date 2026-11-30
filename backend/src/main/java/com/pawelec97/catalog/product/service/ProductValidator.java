@@ -1,7 +1,7 @@
 package com.pawelec97.catalog.product.service;
 
-import com.pawelec97.catalog.attribute.AttributeType;
-import com.pawelec97.catalog.category.EffectiveAttributesQuery.EffectiveAttributeDefinition;
+import com.pawelec97.catalog.attribute.domain.AttributeType;
+import com.pawelec97.catalog.category.repository.EffectiveAttributeDefinition;
 import com.pawelec97.catalog.common.ValidationException;
 import com.pawelec97.catalog.product.domain.AttributeValue;
 import com.pawelec97.catalog.product.domain.AttributeValueRules;
