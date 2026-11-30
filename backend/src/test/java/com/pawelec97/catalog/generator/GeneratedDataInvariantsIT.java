@@ -68,6 +68,11 @@ class GeneratedDataInvariantsIT {
     }
 
     @Test
+    void attributeNamesAreUnique() {
+        assertThat(count("SELECT count(*) - count(DISTINCT name) FROM attribute")).isZero();
+    }
+
+    @Test
     void activeProductsAreComplete() {
         assertThat(count("SELECT count(*) FROM product WHERE status = 'ACTIVE' AND required_filled <> required_total"))
                 .isZero();

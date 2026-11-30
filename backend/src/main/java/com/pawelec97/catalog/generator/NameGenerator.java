@@ -139,10 +139,15 @@ final class NameGenerator {
     /** Część produktu w dopełniaczu: „Waga” + „podstawy”. */
     private static final String[] PARTS = {
             "obudowy", "podstawy", "wkładu", "frontu", "uchwytu", "pokrowca", "ramy", "blatu",
-            "nakładki", "wieka", "rączki", "osłony", "panelu", "korpusu", "siedziska"};
+            "nakładki", "wieka", "rączki", "osłony", "panelu", "korpusu", "siedziska", "oparcia",
+            "podłokietnika", "nóżki", "zawiasu", "szuflady", "drzwiczek", "przycisku", "pokrętła",
+            "wyświetlacza", "akumulatora", "zasilacza", "filtra", "dyszy", "ostrza", "kółka", "paska",
+            "zamka", "kieszeni", "podeszwy", "cholewki", "kaptura", "rękawa", "kołnierza", "etui", "stojaka"};
 
     private static final String[] LANGUAGE_TARGETS = {
-            "instrukcji", "opakowania", "interfejsu", "etykiety", "menu", "napisów", "lektora"};
+            "instrukcji", "opakowania", "interfejsu", "etykiety", "menu", "napisów", "lektora",
+            "dokumentacji", "gwarancji", "aplikacji", "komunikatów", "klawiatury", "oprogramowania",
+            "ulotki", "karty produktu"};
 
     private final Random random;
 

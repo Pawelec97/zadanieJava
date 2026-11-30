@@ -65,6 +65,7 @@ final class AttributeGenerator {
 
     private final Random random;
     private final NameGenerator names;
+    private final Set<String> usedAttributeNames = new HashSet<>();
 
     AttributeGenerator(Random random, NameGenerator names) {
         this.random = random;
@@ -127,12 +128,12 @@ final class AttributeGenerator {
         GenDictionary producer = dictionaries.getFirst();
         List<GenAttribute> attributes = new ArrayList<>(count);
         // Pierwsze atrybuty deterministyczne: każdy typ, wielowartościowe i współdzielony słownik.
-        addAttribute(attributes, AttributeType.TEXT, true, null);
-        addAttribute(attributes, AttributeType.TEXT, false, null);
-        addAttribute(attributes, AttributeType.NUMBER, false, null);
-        addAttribute(attributes, AttributeType.BOOLEAN, false, null);
-        addAttribute(attributes, AttributeType.DICTIONARY, false, producer);
-        addAttribute(attributes, AttributeType.DICTIONARY, true, producer);
+        addAttribute(attributes, AttributeType.TEXT, true, List.of());
+        addAttribute(attributes, AttributeType.TEXT, false, List.of());
+        addAttribute(attributes, AttributeType.NUMBER, false, List.of());
+        addAttribute(attributes, AttributeType.BOOLEAN, false, List.of());
+        addAttribute(attributes, AttributeType.DICTIONARY, false, List.of(producer));
+        addAttribute(attributes, AttributeType.DICTIONARY, true, List.of(producer));
         while (attributes.size() < count) {
             double r = random.nextDouble();
             AttributeType type = r < 0.30 ? AttributeType.TEXT
@@ -141,20 +142,30 @@ final class AttributeGenerator {
                     : AttributeType.DICTIONARY;
             boolean multi = (type == AttributeType.TEXT || type == AttributeType.DICTIONARY)
                     && random.nextDouble() < MULTI_VALUE_SHARE;
-            GenDictionary dictionary = type == AttributeType.DICTIONARY
-                    ? dictionaries.get(random.nextInt(dictionaries.size()))
-                    : null;
-            addAttribute(attributes, type, multi, dictionary);
+            addAttribute(attributes, type, multi, type == AttributeType.DICTIONARY ? dictionaries : List.of());
         }
         return attributes;
     }
 
+    /**
+     * Nazwy atrybutów bez powtórzeń — w formularzu i filtrach dwa „Wzory blatu” byłyby nie do odróżnienia.
+     * Atrybut słownikowy losuje słownik razem z nazwą, więc gdy nazwy jednego słownika się skończą,
+     * trafia do innego.
+     */
     private void addAttribute(List<GenAttribute> attributes, AttributeType type, boolean multi,
-                              GenDictionary dictionary) {
-        long id = attributes.size() + 1;
-        String name = names.attribute(type, dictionary == null ? null : dictionary.name());
-        Long dictionaryId = dictionary == null ? null : dictionary.id();
-        attributes.add(new GenAttribute(id, "attr_%03d".formatted(id), name, type, multi, dictionaryId));
+                              List<GenDictionary> dictionaryChoices) {
+        for (int attempt = 0; attempt < 1000; attempt++) {
+            GenDictionary dictionary = dictionaryChoices.isEmpty()
+                    ? null : dictionaryChoices.get(random.nextInt(dictionaryChoices.size()));
+            String name = names.attribute(type, dictionary == null ? null : dictionary.name());
+            if (usedAttributeNames.add(name)) {
+                long id = attributes.size() + 1;
+                Long dictionaryId = dictionary == null ? null : dictionary.id();
+                attributes.add(new GenAttribute(id, "attr_%03d".formatted(id), name, type, multi, dictionaryId));
+                return;
+            }
+        }
+        throw new IllegalStateException("Za mało słów na unikalne nazwy atrybutów typu " + type);
     }
 
     /**
