@@ -3,7 +3,7 @@ package com.pawelec97.catalog.bulk;
 import com.pawelec97.catalog.bulk.BulkProductUpdater.Change;
 import com.pawelec97.catalog.bulk.BulkProductUpdater.Outcome;
 import com.pawelec97.catalog.bulk.BulkProductUpdater.Result;
-import com.pawelec97.catalog.product.AttributeValue;
+import com.pawelec97.catalog.product.domain.AttributeValue;
 import java.util.ArrayList;
 import java.util.List;
 import org.slf4j.Logger;

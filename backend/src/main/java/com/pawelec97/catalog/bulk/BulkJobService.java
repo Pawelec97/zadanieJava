@@ -1,14 +1,15 @@
 package com.pawelec97.catalog.bulk;
 
-import com.pawelec97.catalog.common.ValidationException;
 import com.pawelec97.catalog.attribute.AttributeType;
 import com.pawelec97.catalog.category.EffectiveAttributesQuery.EffectiveAttributeDefinition;
-import com.pawelec97.catalog.product.AttributeValue;
-import com.pawelec97.catalog.product.AttributeValueRules;
-import com.pawelec97.catalog.product.ProductDetailsQuery.ValueJson;
-import com.pawelec97.catalog.product.ProductListCriteria;
-import com.pawelec97.catalog.product.ProductListQuery;
-import com.pawelec97.catalog.product.ProductValidator;
+import com.pawelec97.catalog.common.ValidationException;
+import com.pawelec97.catalog.product.domain.AttributeValue;
+import com.pawelec97.catalog.product.domain.AttributeValueRules;
+import com.pawelec97.catalog.product.repository.ProductFilterSql;
+import com.pawelec97.catalog.product.repository.ProductListCriteria;
+import com.pawelec97.catalog.product.service.ProductValidator;
+import com.pawelec97.catalog.product.web.dto.AttributeValueDto;
+import com.pawelec97.catalog.product.web.mapper.AttributeValueMapper;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.sql.Timestamp;
@@ -40,15 +41,18 @@ public class BulkJobService {
 
     private final JdbcTemplate jdbc;
     private final NamedParameterJdbcTemplate named;
-    private final ProductListQuery listQuery;
+    private final ProductFilterSql filterSql;
+    private final AttributeValueMapper values;
 
-    public BulkJobService(JdbcTemplate jdbc, NamedParameterJdbcTemplate named, ProductListQuery listQuery) {
+    public BulkJobService(JdbcTemplate jdbc, NamedParameterJdbcTemplate named, ProductFilterSql filterSql,
+                          AttributeValueMapper values) {
         this.jdbc = jdbc;
         this.named = named;
-        this.listQuery = listQuery;
+        this.filterSql = filterSql;
+        this.values = values;
     }
 
-    public record BulkJobRequest(Long attributeId, ValueJson value, Boolean clear, Selection selection) {
+    public record BulkJobRequest(Long attributeId, AttributeValueDto value, Boolean clear, Selection selection) {
     }
 
     /** Dokładnie jedno: ręcznie wybrane id albo kryteria listy jako query string (jak w adresie listy 002). */
@@ -103,7 +107,7 @@ public class BulkJobService {
     /** Jedno zapytanie z tym samym WHERE co lista (research R2) — bez przesyłania dziesiątek tysięcy id. */
     private int snapshotOfFilter(long jobId, ProductListCriteria criteria) {
         MapSqlParameterSource params = new MapSqlParameterSource("jobId", jobId);
-        String where = listQuery.where(criteria, params);
+        String where = filterSql.where(criteria, params);
         return named.update("INSERT INTO bulk_job_item (job_id, product_id) SELECT :jobId, p.id FROM product p" + where,
                 params);
     }
@@ -138,10 +142,10 @@ public class BulkJobService {
     }
 
     /** Ta sama reguła typu wartości co zapis produktu ({@link ProductValidator#checkValue}). */
-    private AttributeValue value(EffectiveAttributeDefinition attribute, ValueJson json, Map<String, String> errors) {
+    private AttributeValue value(EffectiveAttributeDefinition attribute, AttributeValueDto json, Map<String, String> errors) {
         AttributeValue value;
         try {
-            value = json == null ? null : json.toAttributeValue();
+            value = json == null ? null : values.toDomain(json);
         } catch (NumberFormatException e) {
             errors.put("value", "WRONG_TYPE");
             return null;
@@ -205,7 +209,7 @@ public class BulkJobService {
 
     // ---- Raport ----
 
-    public record BulkJobReport(long id, String status, long attributeId, String attributeName, ValueJson value,
+    public record BulkJobReport(long id, String status, long attributeId, String attributeName, AttributeValueDto value,
                                 boolean clear, String selection, String filter, int total, int processed,
                                 int changed, int skipped, int failed, Instant createdAt, Instant startedAt,
                                 Instant finishedAt, List<ReasonCount> reasons) {
@@ -237,7 +241,7 @@ public class BulkJobService {
                 """, (rs, i) -> {
             boolean clear = rs.getBoolean("clear_value");
             var number = rs.getBigDecimal("value_num");
-            ValueJson value = clear ? null : new ValueJson(rs.getString("value_text"),
+            AttributeValueDto value = clear ? null : new AttributeValueDto(rs.getString("value_text"),
                     number == null ? null : number.stripTrailingZeros().toPlainString(),
                     (Boolean) rs.getObject("value_bool"), rs.getObject("dict_value_id", Long.class),
                     rs.getString("dict_label"));

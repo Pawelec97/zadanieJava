@@ -1,15 +1,14 @@
 package com.pawelec97.catalog.bulk;
 
-import com.pawelec97.catalog.common.ValidationException;
 import com.pawelec97.catalog.category.EffectiveAttributesQuery;
 import com.pawelec97.catalog.category.EffectiveAttributesQuery.EffectiveAttributeDefinition;
-import com.pawelec97.catalog.product.AttributeValue;
-import com.pawelec97.catalog.product.ProductCommand;
-import com.pawelec97.catalog.product.ProductDetailsQuery;
-import com.pawelec97.catalog.product.ProductDetailsQuery.AttributeValues;
-import com.pawelec97.catalog.product.ProductDetailsQuery.ProductDetails;
-import com.pawelec97.catalog.product.ProductDetailsQuery.ValueJson;
-import com.pawelec97.catalog.product.ProductService;
+import com.pawelec97.catalog.common.ValidationException;
+import com.pawelec97.catalog.product.domain.AttributeValue;
+import com.pawelec97.catalog.product.repository.LabeledAttributeValue;
+import com.pawelec97.catalog.product.repository.ProductAttributeValues;
+import com.pawelec97.catalog.product.repository.ProductDetails;
+import com.pawelec97.catalog.product.service.ProductCommand;
+import com.pawelec97.catalog.product.service.ProductService;
 import jakarta.persistence.OptimisticLockException;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -39,14 +38,12 @@ class BulkProductUpdater {
     static final String CONCURRENT_MODIFICATION = "CONCURRENT_MODIFICATION";
     static final String UNEXPECTED = "UNEXPECTED";
 
-    private final ProductDetailsQuery details;
     private final EffectiveAttributesQuery effectiveAttributes;
     private final ProductService products;
     private final TransactionTemplate newTransaction;
 
-    BulkProductUpdater(ProductDetailsQuery details, EffectiveAttributesQuery effectiveAttributes,
+    BulkProductUpdater(EffectiveAttributesQuery effectiveAttributes,
                        ProductService products, PlatformTransactionManager transactionManager) {
-        this.details = details;
         this.effectiveAttributes = effectiveAttributes;
         this.products = products;
         this.newTransaction = new TransactionTemplate(transactionManager);
@@ -80,7 +77,7 @@ class BulkProductUpdater {
     }
 
     private Outcome applyOnce(long productId, Change change, TransactionStatus status) {
-        Optional<ProductDetails> found = details.find(productId);
+        Optional<ProductDetails> found = products.findDetails(productId);
         if (found.isEmpty()) {
             throw new IllegalStateException("Product " + productId + " from bulk snapshot not found");
         }
@@ -96,8 +93,8 @@ class BulkProductUpdater {
         }
 
         Map<Long, List<AttributeValue>> values = new LinkedHashMap<>();
-        for (AttributeValues current : product.attributes()) {
-            values.put(current.attributeId(), current.values().stream().map(ValueJson::toAttributeValue).toList());
+        for (ProductAttributeValues current : product.attributes()) {
+            values.put(current.attributeId(), current.values().stream().map(LabeledAttributeValue::toAttributeValue).toList());
         }
         // Zastąp (decyzja 11): ustawiana wartość zamiast wszystkich dotychczasowych; „wyczyść” — brak wartości.
         values.put(change.attributeId(), change.value() == null ? List.of() : List.of(change.value()));

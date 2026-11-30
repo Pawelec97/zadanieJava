@@ -7,7 +7,7 @@ import com.pawelec97.catalog.generator.AttributeGenerator.GenDictValue;
 import com.pawelec97.catalog.generator.AttributeGenerator.GenDictionary;
 import com.pawelec97.catalog.generator.CategoryTreeGenerator.GenCategory;
 import com.pawelec97.catalog.generator.ProductGenerator.GeneratedProduct;
-import com.pawelec97.catalog.product.AttributeValue;
+import com.pawelec97.catalog.product.domain.AttributeValue;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Statement;

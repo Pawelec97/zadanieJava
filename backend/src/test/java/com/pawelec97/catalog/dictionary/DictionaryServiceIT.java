@@ -4,10 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.pawelec97.catalog.TestcontainersConfiguration;
 import com.pawelec97.catalog.dictionary.DictionaryService.DictionaryValueRef;
-import com.pawelec97.catalog.product.AttributeValue;
-import com.pawelec97.catalog.product.ProductCommand;
-import com.pawelec97.catalog.product.ProductService;
-import com.pawelec97.catalog.product.ProductStatus;
+import com.pawelec97.catalog.product.domain.AttributeValue;
+import com.pawelec97.catalog.product.domain.ProductStatus;
+import com.pawelec97.catalog.product.service.ProductCommand;
+import com.pawelec97.catalog.product.service.ProductService;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;

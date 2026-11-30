@@ -1,11 +1,11 @@
 package com.pawelec97.catalog.attribute;
 
-import com.pawelec97.catalog.common.ValidationException;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.pawelec97.catalog.TestcontainersConfiguration;
 import com.pawelec97.catalog.attribute.AttributeController.ValueOption;
+import com.pawelec97.catalog.common.ValidationException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

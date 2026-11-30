@@ -10,7 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.pawelec97.catalog.TestcontainersConfiguration;
-import com.pawelec97.catalog.product.Ean13;
+import com.pawelec97.catalog.product.domain.Ean13;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;

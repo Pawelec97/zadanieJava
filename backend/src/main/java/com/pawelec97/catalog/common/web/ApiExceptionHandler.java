@@ -1,5 +1,6 @@
 package com.pawelec97.catalog.common.web;
 
+import com.pawelec97.catalog.common.NotFoundException;
 import com.pawelec97.catalog.common.ValidationException;
 import jakarta.persistence.OptimisticLockException;
 import org.springframework.http.HttpStatus;
@@ -37,7 +38,12 @@ public class ApiExceptionHandler {
         return problem;
     }
 
-    /** 404 i inne statusy rzucane przez kontrolery — w tym samym formacie ProblemDetail. */
+    @ExceptionHandler(NotFoundException.class)
+    ProblemDetail notFound(NotFoundException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
+    }
+
+    /** Inne statusy rzucane przez kontrolery — w tym samym formacie ProblemDetail. */
     @ExceptionHandler(ResponseStatusException.class)
     ResponseEntity<ProblemDetail> status(ResponseStatusException e) {
         return ResponseEntity.status(e.getStatusCode()).body(e.getBody());

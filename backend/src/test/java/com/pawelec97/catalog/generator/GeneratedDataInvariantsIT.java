@@ -3,7 +3,7 @@ package com.pawelec97.catalog.generator;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.pawelec97.catalog.TestcontainersConfiguration;
-import com.pawelec97.catalog.product.Ean13;
+import com.pawelec97.catalog.product.domain.Ean13;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
