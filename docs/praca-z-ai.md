@@ -6,21 +6,21 @@
 1. [Podsumowanie](#1-podsumowanie)
 2. [Proces pracy](#2-proces-pracy)
 3. [Decyzje](#3-decyzje)
-4. [Mocne strony agenta](#4-mocne-strony-agenta)
-5. [Korekty agenta](#5-korekty-agenta)
-6. [Defekty w kodzie agenta](#6-defekty-w-kodzie-agenta)
-7. [Najpierw pomiar, potem optymalizacja](#7-najpierw-pomiar-potem-optymalizacja)
-8. [Zasady pracy](#8-zasady-pracy)
+4. [Zakres pracy agenta](#4-zakres-pracy-agenta)
+5. [Defekty wykryte w trakcie pracy](#5-defekty-wykryte-w-trakcie-pracy)
+6. [Najpierw pomiar, potem optymalizacja](#6-najpierw-pomiar-potem-optymalizacja)
+7. [Zasady pracy](#7-zasady-pracy)
 
 ---
 
 ## 1. Podsumowanie
 
-- Kod pisał agent Claude Code, a pracę porządkował GitHub Spec Kit: najpierw specyfikacja, potem plan, zadania
-  i implementacja.
-- Decyzje podejmowałem ja, w sumie około 35. Agent przedstawiał warianty z konsekwencjami, a ja wybierałem.
-- Większość błędów agenta wyłapały testy i sprawdzanie w przeglądarce. Jeden, najpoważniejszy, znalazł dopiero
-  ręczny restart aplikacji w trakcie zmiany masowej.
+- Kod powstał z pomocą agenta Claude Code. Pracę porządkował GitHub Spec Kit: specyfikacja, plan, zadania,
+  implementacja.
+- Decyzje architektoniczne i projektowe podejmowałem sam, łącznie około 35. Agent przygotowywał warianty
+  z konsekwencjami i rekomendacją.
+- Błędy w kodzie wykrywały przede wszystkim testy automatyczne i sprawdzenie w przeglądarce. Najpoważniejszy
+  wykrył dopiero ręczny test restartu aplikacji w trakcie zmiany masowej.
 - Każdy wygenerowany fragment przeczytałem i zrozumiałem przed commitem.
 
 ---
@@ -28,101 +28,106 @@
 ## 2. Proces pracy
 
 **Narzędzia:** Claude Code (agent pracujący bezpośrednio w repozytorium) i GitHub Spec Kit 1.4.6, czyli zestaw
-poleceń do pracy w stylu *Spec-Driven Development*: najpierw specyfikacja, dopiero potem kod.
+poleceń do pracy w stylu *Spec-Driven Development*: najpierw specyfikacja, potem kod.
 
-Zadanie podzieliłem na cztery części (`specs/001`–`004`): model danych z generatorem, listę, formularz i zmianę
-masową. Każda przeszła te same kroki:
+Zadanie podzieliłem na cztery części (`specs/001`–`004`): model danych z generatorem, listę produktów, formularz
+i zmianę masową. Każda część przeszła te same etapy:
 
-1. **`specify`:** opis, co ma działać i dlaczego, bez technologii, na podstawie treści zadania.
-2. **`clarify`:** agent zadaje pytania o niejasności, a ja odpowiadam. Odpowiedzi są zapisane w sekcji
-   *Clarifications* każdej specyfikacji.
-3. **`plan`:** kluczowe decyzje architektoniczne podejmowałem ja (tabela w [`decisions.md`](context/decisions.md)),
-   a agent rozpisywał je w `research.md`, `data-model.md` i kontraktach API.
-4. **`tasks` i implementacja:** praca małymi porcjami. Każda porcja kończyła się przechodzącymi testami
-   i commitem. Review robiłem na historii commitów, a poprawki szły kolejnym commitem `fix(...)`. Dlatego
-   historia nie jest spłaszczona.
+1. **`specify`:** opis wymagań bez odniesień do technologii, na podstawie treści zadania.
+2. **`clarify`:** pytania o niejasności i moje odpowiedzi, zapisane w sekcji *Clarifications* specyfikacji.
+3. **`plan`:** kluczowe decyzje podejmowałem ja (tabela w [`decisions.md`](context/decisions.md)), a agent
+   rozpisywał je w `research.md`, `data-model.md` i kontraktach API.
+4. **`tasks` i implementacja:** małe porcje, każda zakończona przechodzącymi testami i commitem. Przegląd kodu
+   robiłem na historii commitów, a uwagi trafiały do kolejnego commitu `fix(...)`. Historia nie jest spłaszczona.
 
 Ramy dla agenta wyznaczały dwa dokumenty:
 - **konstytucja projektu** (`.specify/memory/constitution.md`): reguła produktu aktywnego w jednym miejscu,
-  backend decyduje o poprawności danych, pomiary na pełnych danych, testy tam, gdzie jest ryzyko, prostota
-  zamiast abstrakcji;
-- **[`CLAUDE.md`](../CLAUDE.md)**: twarde zakazy, m.in. zapisywania dużych ilości danych przez `saveAll`,
-  zapytań w pętli (N+1), sprawdzania wypełnienia przez `!value` (które uznaje `0` i `false` za puste) i abstrakcji
-  „na przyszłość”.
+  backend jako źródło prawdy walidacji, pomiary na pełnych danych, testy w miejscach ryzyka;
+- **[`CLAUDE.md`](../CLAUDE.md)**: zasady techniczne, m.in. brak zapisu dużych wolumenów przez `saveAll`, brak
+  zapytań w pętli (N+1), poprawna reguła wypełnienia wartości (`0` i `false` są wartościami) oraz przyjęty
+  układ kodu backendu.
+
+Po zakończeniu czterech części przebudowałem organizację backendu (opis w §3). Zmiana objęła cały kod serwera,
+dlatego przeprowadziłem ją w pięciu porcjach: część wspólna, produkt, zmiana masowa, pozostałe obszary,
+dokumentacja. Po każdej porcji przechodził pełny zestaw 95 testów. Na końcu aplikacja została zbudowana
+i uruchomiona w `docker compose` i sprawdzona przez API i w przeglądarce.
 
 ---
 
 ## 3. Decyzje
 
-Przy każdej decyzji agent pokazywał 2–3 warianty z konsekwencjami i rekomendacją, po jednej decyzji naraz.
-Wybierałem ja. Decyzji było około 35:
-- 11 decyzji o modelu i zasadach w [`decisions.md`](context/decisions.md);
+Przy każdej decyzji agent przedstawiał 2–3 warianty z konsekwencjami i rekomendacją, po jednej decyzji naraz.
+Decyzji było około 35:
+- 12 decyzji o modelu, zasadach i strukturze kodu w [`decisions.md`](context/decisions.md);
 - 4–5 odpowiedzi na pytania `clarify` w każdej specyfikacji;
 - decyzje z planów części 002, 003 i 004;
-- kilka decyzji o sposobie pracy, np. wybór biblioteki Mantine czy zasady commitów.
+- decyzje o sposobie pracy, np. wybór biblioteki Mantine i zasady commitów.
 
-Rekomendację agenta odrzuciłem tylko raz: proponował dopisek `Co-Authored-By` w commitach, a ja wybrałem commity
-bez dopisków. Pozostałe rekomendacje przyjąłem świadomie. Ich uzasadnienia i odrzucone warianty są zapisane
-w repozytorium, a najważniejsze opisuję w [architekturze](architektura.md).
+Większość rekomendacji przyjąłem. Ich uzasadnienia i odrzucone warianty są w repozytorium, a najważniejsze
+opisuję w [architekturze](architektura.md). W dwóch sprawach wybrałem inaczej, niż rekomendował agent:
 
----
-
-## 4. Mocne strony agenta
-
-- Szybkie rozpisanie wariantów decyzji razem z ich konsekwencjami.
-- Powtarzalny kod: mapowania, kontrolery, formularze.
-- Testy integracyjne, zwłaszcza przygotowanie danych testowych.
-- Pomiary `EXPLAIN ANALYZE` na pełnych danych.
-- Sprawdzanie każdej części w przeglądarce według scenariusza z `quickstart.md`.
+- **Commity bez dopisku `Co-Authored-By`.** Wcześniejsza historia go nie miała, a udział AI opisuje ten dokument.
+- **Struktura backendu.** Agent rekomendował płaskie pakiety według obszarów, bez interfejsów serwisów,
+  osobnych DTO i MapStruct, argumentując mniejszą liczbą klas. Wybrałem układ, w którym każdy obszar ma te same
+  warstwy (`web`, `web/dto`, `web/mapper`, `service`, `repository`, `domain`), serwisy i repozytoria JDBC
+  mają interfejsy, a mapowanie DTO wykonuje MapStruct. Priorytetem była czytelność: osoba przeglądająca kod
+  od razu wie, gdzie szukać kontrolera, reguły czy zapytania. Szczegóły w
+  [architekturze](architektura.md#1-jak-zbudowana-jest-aplikacja).
 
 ---
 
-## 5. Korekty agenta
+## 4. Zakres pracy agenta
 
-| Sytuacja | Co zrobiłem | Efekt |
-|---|---|---|
-| Na starcie agent w kilka minut zainstalował Spec Kit i napisał konstytucję | zatrzymałem go pytaniem „co teraz robimy i dlaczego?” | od tej chwili najpierw plan, potem decyzje po jednej, dopiero potem kod |
-| W specyfikacji 001 drzewo kategorii miało „dowolną głębokość (do 6 poziomów)” | zapytałem, skąd 6 poziomów | okazało się, że agent pomylił parametr generatora danych z ograniczeniem modelu; poprawione przed planem, więc schemat nie ogranicza głębokości |
-| Przy zmianie masowej agent proponował partie po 500 produktów i pełną listę pominiętych | przypomniałem moje wcześniejsze notatki w [`pitfalls.md`](context/pitfalls.md) | zadanie zapisane w tabeli i liczniki według powodów zamiast listy dziesiątek tysięcy błędów; z tego wyszła osobna decyzja o procesie w tle (`@Scheduled` zamiast `@Async`) |
-| Spec Kit dodał do repozytorium około 5 tys. linii cudzych skryptów | zapytałem, co to za pliki | zostawiłem je z wyraźną informacją, że to narzędzie, a nie kod rozwiązania ([niżej](#8-zasady-pracy)) |
+Agent był najbardziej przydatny przy:
+- rozpisywaniu wariantów decyzji razem z konsekwencjami;
+- powtarzalnym kodzie: mapowaniach, kontrolerach, formularzach, DTO;
+- testach integracyjnych, zwłaszcza przy przygotowaniu danych testowych;
+- pomiarach `EXPLAIN ANALYZE` na pełnych danych;
+- sprawdzaniu każdej części w przeglądarce według scenariusza z `quickstart.md`;
+- mechanicznych zmianach w wielu plikach, np. przy przenoszeniu klas między pakietami.
+
+Decyzje o modelu danych, zakresie i strukturze kodu pozostawały po mojej stronie.
 
 ---
 
-## 6. Defekty w kodzie agenta
+## 5. Defekty wykryte w trakcie pracy
 
-| Błąd | Co go wyłapało | Poprawka |
+| Błąd | Jak został wykryty | Poprawka |
 |---|---|---|
 | Generator oznaczał jako wymagany atrybut, który przed chwilą sam dodał do tej kategorii (błąd `duplicate key`) | test reguł na wygenerowanych danych; Flyway wycofał migrację | generator zaostrza tylko atrybuty odziedziczone |
 | Formularz był oznaczony jako zmieniony po zmianie kategorii tam i z powrotem | test Vitest | porównanie treści formularza zamiast flagi „zmieniony” (`dirty`) |
 | Formularz był oznaczony jako zmieniony po udanym zapisie | sprawdzenie w przeglądarce | poprawione wczytywanie stanu po zapisie |
 | Błąd `404` był ponawiany przez 3 s | sprawdzenie w przeglądarce | błędy `4xx` nie są ponawiane; ponawiane jest tylko oczekiwanie na start backendu |
 | Ponowne wybranie wartości w filtrze słownikowym czyściło filtr | sprawdzenie w przeglądarce | poprawiony wybór wartości |
-| Nieudany build zostawiał w kontenerze starą wersję aplikacji | sprawdzenie w przeglądarce (`404` na nowym endpoincie) | przebudowa zawsze z `--force-recreate` i sprawdzenie, czy build się udał |
-| Skrypt pomocniczy zapisał pliki w kodowaniu cp1250 zamiast UTF-8 | agent sam to zauważył | zmiany cofnięte i zrobione ponownie |
-| **Po restarcie w trakcie zmiany masowej raport się nie zgadzał** | **dopiero ręczny test** | **osobny commit `fix(bulk)`, opis niżej** |
+| Nieudany build zostawiał w kontenerze starą wersję aplikacji | sprawdzenie w przeglądarce (`404` na nowym endpoincie) | przebudowa zawsze z `--force-recreate` i weryfikacja wyniku buildu |
+| Skrypt pomocniczy zapisał pliki w kodowaniu cp1250 zamiast UTF-8 | kontrola zmian przed commitem | zmiany cofnięte i wykonane ponownie |
+| Po przeniesieniu klas do nowych pakietów w katalogu `target/` zostały skompilowane klasy ze starych lokalizacji i kontekst aplikacji nie startował | testy integracyjne | testy po zmianach struktury zawsze z `mvn clean` |
+| Po przebudowie backendu mapa kodu opisywała tylko główne klasy, a dwa odnośniki wskazywały niewłaściwe nagłówki | przegląd dokumentacji | mapa wymienia każdy plik według obszaru i warstwy; odnośniki poprawione |
+| **Po restarcie w trakcie zmiany masowej raport się nie zgadzał** | **ręczny test restartu** | **osobny commit `fix(bulk)`, opis niżej** |
 
-### Błąd, którego nie wyłapały testy automatyczne
+### Błąd, którego nie wykryły testy automatyczne
 
-Agent zgłosił, że zadanie z restartem ma odhaczone, ale restartu nie sprawdził ręcznie. Poprosiłem, żeby to
-zrobił. Restart backendu (`docker compose restart`) w trakcie zmiany masowej na 23 068 produktach pokazał
-279 produktów, które zostały zmienione, ale w raporcie figurowały jako nieprzetworzone.
+Test restartu w trakcie zmiany masowej był w planie, ale w pierwszym przebiegu nie został wykonany ręcznie.
+Po jego wykonaniu (`docker compose restart` backendu w trakcie operacji na 23 068 produktach) raport pokazał
+279 produktów zmienionych w bazie, ale oznaczonych jako nieprzetworzone.
 
 **Przyczyna:** wyniki zapisują się raz na partię 500 produktów, a zatrzymanie aplikacji przerywało partię
-w połowie. Test `BulkJobIT` sprawdzał tylko, czy operacja dostaje status „przerwana”.
+w połowie. Test `BulkJobIT` sprawdzał tylko, czy operacja otrzymuje status „przerwana”.
 
 **Poprawka:** commit `fix(bulk): save partial batch results on shutdown`. Przy zamykaniu aplikacji proces kończy
-bieżący produkt i zapisuje wyniki części partii. Ryzyko, które zostaje przy nagłym zabiciu procesu, opisuję
-w [uproszczeniach](uproszczenia.md#zmiana-masowa).
+bieżący produkt i zapisuje wyniki przetworzonej części partii. Ryzyko pozostające przy nagłym zabiciu procesu
+opisuję w [uproszczeniach](uproszczenia.md#zmiana-masowa).
 
-Od tej pory wymagam od agenta, żeby raportował, czego nie sprawdził.
+Wniosek dla procesu: raport z każdej porcji zawiera listę rzeczy, które nie zostały sprawdzone, a nie tylko
+listę wykonanych zmian.
 
 ---
 
-## 7. Najpierw pomiar, potem optymalizacja
+## 6. Najpierw pomiar, potem optymalizacja
 
-Agent ma skłonność do rozwiązań „na zapas”: proponował dodatkowe indeksy i osobną, szybszą metodę zapisu wielu
-produktów w zmianie masowej. Przyjąłem zasadę: najpierw prosta wersja i pomiar na pełnych danych, a optymalizacja
-(commit `perf(...)`) dopiero wtedy, gdy wynik przekroczy wymaganie.
+Agent proponował rozwiązania na zapas, np. dodatkowe indeksy i osobną metodę zapisu wielu produktów w zmianie
+masowej. Przyjąłem zasadę: najpierw prosta wersja i pomiar na pełnych danych, a optymalizacja (commit
+`perf(...)`) dopiero wtedy, gdy wynik przekroczy wymaganie.
 
 Wyniki:
 - zmiana masowa na 23 068 produktach: 103 s przy limicie 5 minut; lista i zapis formularza w tym czasie poniżej
@@ -133,13 +138,13 @@ Wyniki:
 
 ---
 
-## 8. Zasady pracy
+## 7. Zasady pracy
 
-- **Każdy wygenerowany fragment przeczytany i zrozumiany przed commitem.** Na rozmowie odpowiadam za każdą
-  linijkę.
-- **Agent raportuje, czego nie sprawdził**, a nie tylko co zrobił.
+- **Każdy wygenerowany fragment przeczytany i zrozumiany przed commitem.** Odpowiadam za każdą linijkę.
+- **Małe porcje zakończone zielonymi testami i commitem**, także przy zmianach struktury kodu.
+- **Raport z porcji obejmuje to, czego nie sprawdzono**, a nie tylko to, co zrobiono.
 - **Kod rozwiązania oddzielony od narzędzia.** Katalogi `.specify/` i `.claude/skills/` wygenerowało polecenie
-  `specify init` ze Spec Kit. To nie jest kod rozwiązania. Moje treści w tym obszarze to konstytucja i katalog
+  `specify init` ze Spec Kit i nie są kodem rozwiązania. Moje treści w tym obszarze to konstytucja i katalog
   `specs/`.
 
-Szczegółowe notatki z sesji, z datami i cytatami: [`ai-notes.md`](context/ai-notes.md).
+Szczegółowe notatki z sesji: [`ai-notes.md`](context/ai-notes.md).
