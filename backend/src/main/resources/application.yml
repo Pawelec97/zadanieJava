@@ -4,7 +4,7 @@ spring:
   application:
     name: catalog
   datasource:
-    url: jdbc:postgresql://localhost:5432/catalog
+    url: jdbc:postgresql://localhost:15432/catalog
     username: catalog
     password: catalog
   jpa:
