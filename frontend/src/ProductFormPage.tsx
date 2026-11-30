@@ -4,6 +4,7 @@ import {
   Badge,
   Button,
   Container,
+  Fieldset,
   Group,
   Loader,
   Modal,
@@ -392,28 +393,37 @@ function ProductFormPage() {
             </Alert>
           )}
           {fields.isPending && categoryId !== null && <Loader size="sm" />}
-          <Stack gap="lg">
-            {groupByOrigin(fieldDefs).map((group) => (
-              <div key={group.categoryId}>
-                <Group gap="xs" mb="xs">
-                  <Text fw={600}>{group.categoryName}</Text>
-                  <Text size="xs" c="dimmed">
-                    {String(group.categoryId) === categoryId ?'wybrana kategoria' : 'dziedziczone'}
-                  </Text>
-                </Group>
-                <SimpleGrid cols={2}>
-                  {group.fields.map((f) => (
-                    <AttributeField
-                      key={f.attributeId}
-                      field={f}
-                      control={control}
-                      labels={labels}
-                      onLabels={(more) => setAddedLabels((current) => ({ ...current, ...more }))}
-                    />
-                  ))}
-                </SimpleGrid>
-              </div>
-            ))}
+          <Stack gap="md">
+            {groupByOrigin(fieldDefs).map((group) => {
+              const own = String(group.categoryId) === categoryId
+              return (
+                <Fieldset
+                  key={group.categoryId}
+                  variant={own ? 'default' : 'filled'}
+                  style={own ? { borderColor: 'var(--mantine-color-blue-4)' } : undefined}
+                  legend={
+                    <Group gap="xs">
+                      <Text fw={600}>{group.categoryName}</Text>
+                      <Badge size="xs" variant="light" color={own ? 'blue' : 'gray'}>
+                        {own ? 'wybrana kategoria' : 'dziedziczone'}
+                      </Badge>
+                    </Group>
+                  }
+                >
+                  <SimpleGrid cols={2}>
+                    {group.fields.map((f) => (
+                      <AttributeField
+                        key={f.attributeId}
+                        field={f}
+                        control={control}
+                        labels={labels}
+                        onLabels={(more) => setAddedLabels((current) => ({ ...current, ...more }))}
+                      />
+                    ))}
+                  </SimpleGrid>
+                </Fieldset>
+              )
+            })}
           </Stack>
           {status === 'ACTIVE' && progress.filled < progress.total && (
             <Text c="orange" size="sm" mt="sm">
