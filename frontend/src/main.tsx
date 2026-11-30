@@ -6,6 +6,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, RouterProvider } from 'react-router'
 import { ApiError, isBackendStarting } from './api'
+import BulkJobPage from './BulkJobPage'
 import ProductFormPage from './ProductFormPage'
 import ProductListPage from './ProductListPage'
 
@@ -27,6 +28,7 @@ const router = createBrowserRouter([
   { path: '/', element: <ProductListPage /> },
   { path: '/products/new', element: <ProductFormPage key="new" /> },
   { path: '/products/:id', element: <ProductFormPage key="edit" /> },
+  { path: '/bulk-jobs/:id', element: <BulkJobPage /> },
 ])
 
 createRoot(document.getElementById('root')!).render(

@@ -1,19 +1,37 @@
-import { Alert, Badge, Button, Container, Group, Loader, Pagination, Select, Table, Text, Title } from '@mantine/core'
+import {
+  Alert,
+  Badge,
+  Button,
+  Checkbox,
+  Container,
+  Group,
+  Loader,
+  Menu,
+  Pagination,
+  Select,
+  Table,
+  Text,
+  Title,
+} from '@mantine/core'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { useCallback, useEffect, useMemo } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import {
   ApiError,
   type AttributeOption,
+  type BulkJobSummary,
   type CategoryOption,
   fetchJson,
   isBackendStarting,
   type ProductListResult,
   type ValueOption,
 } from './api'
+import { STATUS_LABELS } from './bulk'
+import BulkUpdateModal from './BulkUpdateModal'
 import CategoryStatusFilters from './CategoryStatusFilters'
 import DictionaryFilter from './DictionaryFilter'
 import {
+  filterParams,
   type ListState,
   PAGE_SIZES,
   parseListParams,
@@ -146,6 +164,45 @@ function ProductListPage() {
     }
   }, [result, query.isPlaceholderData, state, pages, setSearchParams, shownWarnings])
 
+  // Zaznaczenie do zmiany masowej (004): ręczne id albo „wszystkie spełniające filtry”. Należy do bieżących
+  // filtrów — ich zmiana czyści je z informacją (FR-002); strona, rozmiar i sortowanie go nie zmieniają.
+  const filterKey = filterParams(state)
+  const [selectionFilter, setSelectionFilter] = useState(filterKey)
+  const [selected, setSelected] = useState<Set<number>>(() => new Set())
+  const [allFiltered, setAllFiltered] = useState(false)
+  const [clearedCount, setClearedCount] = useState<number | null>(null)
+  const [bulkOpen, setBulkOpen] = useState(false)
+  if (selectionFilter !== filterKey) {
+    // Dostosowanie stanu w trakcie renderu (zalecane przez React zamiast efektu) — bez mignięcia starego zaznaczenia.
+    setSelectionFilter(filterKey)
+    if (selected.size > 0) setClearedCount(selected.size)
+    setSelected(new Set())
+    setAllFiltered(false)
+  }
+  const selectedCount = allFiltered ? (result?.total ?? 0) : selected.size
+  const pageIds = result?.items.map((p) => p.id) ?? []
+  const pageSelected = pageIds.filter((id) => selected.has(id)).length
+  const toggle = (ids: number[], on: boolean) =>
+    setSelected((current) => {
+      const next = new Set(current)
+      for (const id of ids) {
+        if (on) next.add(id)
+        else next.delete(id)
+      }
+      return next
+    })
+  const clearSelection = () => {
+    setSelected(new Set())
+    setAllFiltered(false)
+  }
+
+  // Powrót do statusu operacji po opuszczeniu jej strony (FR-016).
+  const recentJobs = useQuery({
+    queryKey: ['bulkJobs', 'recent'],
+    queryFn: ({ signal }) => fetchJson<BulkJobSummary[]>('/api/bulk-jobs?limit=5', signal),
+    staleTime: 10_000,
+  })
+
   const backendStarting = query.isPending && query.failureCount > 0 && isBackendStarting(query.failureReason)
 
   return (
@@ -156,6 +213,21 @@ function ProductListPage() {
           <Button size="xs" onClick={() => openPage("/products/new")}>
             + Nowy produkt
           </Button>
+          {recentJobs.data && recentJobs.data.length > 0 && (
+            <Menu position="bottom-start">
+              <Menu.Target>
+                <Button size="xs" variant="subtle">Ostatnie operacje</Button>
+              </Menu.Target>
+              <Menu.Dropdown>
+                {recentJobs.data.map((job) => (
+                  <Menu.Item key={job.id} onClick={() => openPage(`/bulk-jobs/${job.id}`)}>
+                    #{job.id} {job.attributeName} — {STATUS_LABELS[job.status]} ({numberFormat.format(job.processed)}/
+                    {numberFormat.format(job.total)})
+                  </Menu.Item>
+                ))}
+              </Menu.Dropdown>
+            </Menu>
+          )}
         </Group>
         {result && <Text c="dimmed">{numberFormat.format(result.total)} produktów</Text>}
       </Group>
@@ -194,6 +266,11 @@ function ProductListPage() {
           ))}
         </Alert>
       )}
+      {clearedCount !== null && (
+        <Alert color="yellow" mb="md" withCloseButton onClose={() => setClearedCount(null)}>
+          Wyczyszczono zaznaczenie {numberFormat.format(clearedCount)} produktów (zmieniono filtry).
+        </Alert>
+      )}
       {backendStarting && <Alert color="blue" mb="md">Trwa ładowanie danych…</Alert>}
       {query.isError && !backendStarting && (
         <Alert color="red" mb="md">Nie udało się pobrać listy produktów.</Alert>
@@ -202,9 +279,40 @@ function ProductListPage() {
 
       {result && (
         <>
+          {result.total > 0 && (
+            <Group mb="xs" gap="xs">
+              <Text size="sm">
+                {allFiltered
+                  ? `Zaznaczono wszystkie spełniające filtry (${numberFormat.format(result.total)})`
+                  : `Zaznaczono ${numberFormat.format(selected.size)}`}
+              </Text>
+              {!allFiltered && (
+                <Button size="compact-sm" variant="light" onClick={() => setAllFiltered(true)}>
+                  Zaznacz wszystkie spełniające filtry ({numberFormat.format(result.total)})
+                </Button>
+              )}
+              {selectedCount > 0 && (
+                <Button size="compact-sm" variant="subtle" color="gray" onClick={clearSelection}>
+                  Wyczyść zaznaczenie
+                </Button>
+              )}
+              <Button size="compact-sm" disabled={selectedCount === 0} onClick={() => setBulkOpen(true)}>
+                Zmiana masowa ({numberFormat.format(selectedCount)})
+              </Button>
+            </Group>
+          )}
           <Table striped highlightOnHover verticalSpacing="xs">
             <Table.Thead>
               <Table.Tr>
+                <Table.Th w={40}>
+                  <Checkbox
+                    aria-label="Zaznacz stronę"
+                    checked={allFiltered || (pageIds.length > 0 && pageSelected === pageIds.length)}
+                    indeterminate={!allFiltered && pageSelected > 0 && pageSelected < pageIds.length}
+                    disabled={allFiltered}
+                    onChange={(e) => toggle(pageIds, e.currentTarget.checked)}
+                  />
+                </Table.Th>
                 <SortableTh field="name" label="Nazwa" sort={state.sort} dir={state.dir} onSort={sortBy} />
                 <Table.Th>EAN</Table.Th>
                 <Table.Th>Kategoria</Table.Th>
@@ -216,6 +324,14 @@ function ProductListPage() {
             <Table.Tbody>
               {result.items.map((p) => (
                 <Table.Tr key={p.id} onClick={() => openPage(`/products/${p.id}`)} style={{ cursor: 'pointer' }}>
+                  <Table.Td onClick={(e) => e.stopPropagation()}>
+                    <Checkbox
+                      aria-label={`Zaznacz ${p.name}`}
+                      checked={allFiltered || selected.has(p.id)}
+                      disabled={allFiltered}
+                      onChange={(e) => toggle([p.id], e.currentTarget.checked)}
+                    />
+                  </Table.Td>
                   <Table.Td>{p.name}</Table.Td>
                   <Table.Td ff="monospace">{p.ean}</Table.Td>
                   <Table.Td>{p.categoryPath}</Table.Td>
@@ -251,6 +367,15 @@ function ProductListPage() {
             />
           </Group>
         </>
+      )}
+
+      {bulkOpen && (
+        <BulkUpdateModal
+          opened
+          onClose={() => setBulkOpen(false)}
+          count={selectedCount}
+          selection={allFiltered ? { filter: filterKey } : { productIds: [...selected] }}
+        />
       )}
     </Container>
   )

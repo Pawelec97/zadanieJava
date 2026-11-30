@@ -55,9 +55,9 @@ backendu — różnią się danymi testu), potem historie w kolejności prioryte
 
 - [X] T010 [US1] Test `…/test/bulk/BulkJobIT.java` (własne dane od id 960 000, `runOnce` bezpośrednio): operacja z filtrem zmienia produkty (nowa wartość, wersja i `modified_at` rosną), suma liczników = `total`; produkt dodany po starcie nie jest objęty (snapshot); `400` dla nieistniejącego atrybutu, wartości złego typu, wartości spoza słownika, pustego zbioru; `GET` raportu z powodami; wpis `RUNNING` → `INTERRUPTED` po wywołaniu obsługi startu
 - [X] T011 [P] [US1] Typy z contracts/api.md w `frontend/src/api.ts` (`BulkJobRequest`, `BulkJobAccepted`, `BulkJobReport`, `BulkJobSummary`, `AttributeDefinition`)
-- [ ] T012 [US1] `frontend/src/BulkUpdateModal.tsx`: atrybut (wyszukiwalny `Select` z `GET /api/attributes`), wartość wg typu (tekst / liczba jako tekst z `parseDecimal` / tak-nie / słownik z podpowiedziami jak w `AttributeField.tsx`) albo „Wyczyść wartość”, podsumowanie „Ustawisz X = Y dla N produktów”, `POST /api/bulk-jobs`, błędy `400` przy polach, po `202` → `navigate('/bulk-jobs/:id')` (FR-003/004/005)
-- [ ] T013 [US1] W `frontend/src/ProductListPage.tsx`: tryb „wszystkie spełniające filtry (N)” (przycisk przy liczniku wyników) i przycisk „Zmiana masowa” otwierający `BulkUpdateModal` z `selection.filter` = bieżące parametry listy bez strony/sortowania (FR-001)
-- [ ] T014 [US1] `frontend/src/BulkJobPage.tsx` + trasa `/bulk-jobs/:id` w `frontend/src/main.tsx`: status, pasek postępu `processed/total`, liczniki, odpytywanie co 2 s do `DONE`/`INTERRUPTED` (`refetchInterval`), raport: zmienione / pominięte per powód / nieudane z przykładami (linki do `/products/:id`), czytelne etykiety powodów (FR-014/015)
+- [X] T012 [US1] `frontend/src/BulkUpdateModal.tsx`: atrybut (wyszukiwalny `Select` z `GET /api/attributes`), wartość wg typu (tekst / liczba jako tekst z `parseDecimal` / tak-nie / słownik z podpowiedziami jak w `AttributeField.tsx`) albo „Wyczyść wartość”, podsumowanie „Ustawisz X = Y dla N produktów”, `POST /api/bulk-jobs`, błędy `400` przy polach, po `202` → `navigate('/bulk-jobs/:id')` (FR-003/004/005)
+- [X] T013 [US1] W `frontend/src/ProductListPage.tsx`: tryb „wszystkie spełniające filtry (N)” (przycisk przy liczniku wyników) i przycisk „Zmiana masowa” otwierający `BulkUpdateModal` z `selection.filter` = bieżące parametry listy bez strony/sortowania (FR-001)
+- [X] T014 [US1] `frontend/src/BulkJobPage.tsx` + trasa `/bulk-jobs/:id` w `frontend/src/main.tsx`: status, pasek postępu `processed/total`, liczniki, odpytywanie co 2 s do `DONE`/`INTERRUPTED` (`refetchInterval`), raport: zmienione / pominięte per powód / nieudane z przykładami (linki do `/products/:id`), czytelne etykiety powodów (FR-014/015)
 
 **Commit**: `feat(bulk): bulk update for all filtered products with status page`
 
@@ -80,7 +80,7 @@ backendu — różnią się danymi testu), potem historie w kolejności prioryte
 **Goal**: checkboxy w wierszach między stronami i sortowaniami; zmiana filtra czyści z informacją.
 **Independent Test**: quickstart.md §3.
 
-- [ ] T017 [US3] W `frontend/src/ProductListPage.tsx`: kolumna checkboxów (zaznacz wiersz / zaznacz stronę), zbiór id w stanie strony — zostaje przy zmianie strony, rozmiaru i sortowania; zmiana filtrów (fraza, kategoria, status, filtr słownikowy) czyści zaznaczenie z powiadomieniem „Wyczyszczono zaznaczenie N produktów”; przycisk „Zmiana masowa (N)” nieaktywny bez zaznaczenia; `BulkUpdateModal` z `selection.productIds` (FR-001/002, Clarifications Q3)
+- [X] T017 [US3] W `frontend/src/ProductListPage.tsx`: kolumna checkboxów (zaznacz wiersz / zaznacz stronę), zbiór id w stanie strony — zostaje przy zmianie strony, rozmiaru i sortowania; zmiana filtrów (fraza, kategoria, status, filtr słownikowy) czyści zaznaczenie z powiadomieniem „Wyczyszczono zaznaczenie N produktów”; przycisk „Zmiana masowa (N)” nieaktywny bez zaznaczenia; `BulkUpdateModal` z `selection.productIds` (FR-001/002, Clarifications Q3)
 - [X] T018 [US3] W `BulkJobIT.java`: `selection.productIds` z 3 id (+ jedno nieistniejące) → `total = 3`, zmienione dokładnie te produkty
 
 **Commit**: `feat(bulk): manual product selection across pages`
@@ -92,7 +92,7 @@ backendu — różnią się danymi testu), potem historie w kolejności prioryte
 **Goal**: lista i formularz odpowiadają normalnie; kolizja nie nadpisuje po cichu.
 **Independent Test**: quickstart.md §4–§5.
 
-- [ ] T019 [US4] W `frontend/src/ProductListPage.tsx`: link „Ostatnie operacje” (`GET /api/bulk-jobs?limit=5`, status i postęp) do `/bulk-jobs/:id` (FR-016)
+- [X] T019 [US4] W `frontend/src/ProductListPage.tsx`: link „Ostatnie operacje” (`GET /api/bulk-jobs?limit=5`, status i postęp) do `/bulk-jobs/:id` (FR-016)
 - [ ] T020 [US4] Pomiar na pełnych danych (quickstart §4–§5): start ≤ 2 s, ~23 tys. produktów ≤ 5 min, lista i zapis formularza w trakcie ≤ 1 s; wynik do `docs/context/readme-notes.md`; przekroczenie → osobny `perf(bulk)`
 
 **Commit**: `feat(bulk): recent operations on the list` + `docs(bulk): bulk update timing on full data`
