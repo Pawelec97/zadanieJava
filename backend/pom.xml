@@ -50,6 +50,11 @@
             <artifactId>postgresql</artifactId>
             <!-- compile, nie runtime: generator używa CopyManager (COPY FROM STDIN) z API sterownika -->
         </dependency>
+        <dependency>
+            <groupId>org.springdoc</groupId>
+            <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+            <version>2.8.17</version>
+        </dependency>
 
         <dependency>
             <groupId>org.springframework.boot</groupId>
