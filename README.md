@@ -71,7 +71,7 @@ http://localhost:8080/api/swagger-ui.html.
 Testcontainers wymaga Dockera; na Windows uruchamiane w WSL.
 
 ```bash
-cd backend && ./mvnw test      # 94 testy, w tym integracyjne na prawdziwym PostgreSQL 16
+cd backend && ./mvnw test      # 95 testów, w tym integracyjne na prawdziwym PostgreSQL 16
 cd frontend && npm test        # Vitest: reguły formularza i parametry listy
 ```
 

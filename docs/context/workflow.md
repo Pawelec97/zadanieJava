@@ -59,8 +59,7 @@ Każdy wygenerowany fragment przeczytany i zrozumiany przed commitem.
 - [`docs/praca-z-ai.md`](../praca-z-ai.md): praca z AI.
 
 ## Checklista przed oddaniem
-- [x] `docker compose down -v && docker compose up` działa od zera (ostatnio 29.11 przy weryfikacji 002;
-      po zmianach z 30.11 sprawdzony tylko build obrazu frontendu)
+- [x] `docker compose down -v && docker compose up` działa od zera (ostatnio 30.11 23:02: gotowe po 74 s)
 - [x] Generator ładuje pełny wolumen w rozsądnym czasie (54–58 s) i kończy się `ANALYZE`
 - [x] Test reguły ACTIVE: żaden aktywny produkt nie ma brakujących wymaganych atrybutów (`GeneratedDataInvariantsIT`)
 - [x] Test konfliktu wersji (409), także dwa zapisy w tej samej chwili (`ProductApiIT`)
@@ -70,4 +69,5 @@ Każdy wygenerowany fragment przeczytany i zrozumiany przed commitem.
 - [x] Odświeżenie i wysłany link odtwarzają filtry, sortowanie i stronę (sprawdzone w przeglądarce, 002)
 - [x] Dokumentacja kompletna; historia commitów niespłaszczona
 - [ ] Każda linijka zrozumiana (do potwierdzenia przez Pawła)
-- [ ] Ostatnie pełne sprawdzenie od zera po zmianach z 30.11 (`down -v`, `up --build`, `./mvnw test`, przeglądarka)
+- [x] Pełne sprawdzenie od zera po zmianach z 30.11: `down -v`, `up --build`, 95 testów backendu bez błędów, lista, formularz i adres w przeglądarce (30.11 23:02–23:10)
+- [ ] Pomiary w `docs/wydajnosc.md` powtórzone na danych z generatora po zmianach z 30.11 22:07–22:32 (patrz `readme-notes.md`)

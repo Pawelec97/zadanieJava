@@ -158,3 +158,20 @@ Skrypt: `docs/context/explain/002-list.sql`, pełny wynik: `docs/context/explain
 - Praca metodą SDD z GitHub Spec Kit 1.4.6. Katalogi `.specify/` (skrypty, szablony, konfiguracja)
   i `.claude/skills/` wygenerował `specify init`; nie są kodem autora i nie podlegają ocenie.
   Własne treści autora: `.specify/memory/constitution.md` i katalog `specs/`.
+
+## Weryfikacja od zera po zmianach generatora — 2026-11-30 23:02
+Commity `b47b26f` i `211587e` (30.11 22:07–22:32) zmieniły generator: nazwy z tematycznych list słów zamiast
+sylab, unikalne nazwy atrybutów. Ziarno jest to samo, ale zbiór danych jest inny niż w pomiarach powyżej.
+- `docker compose down -v && up --build`: migracje 69,9 s (generator 64 s), aplikacja gotowa po 74 s.
+  Pomiar zawyżony, bo równolegle szły testy backendu.
+- Testy backendu: 95, bez błędów.
+- Dane: 200 000 produktów, 500 kategorii, 300 atrybutów, 50 000 wartości słownika, **3 638 763** wartości
+  atrybutów (było 3 889 184); baza 524 MB; 30,0% szkiców; 25 236 EAN-ów z zerem na początku;
+  0 aktywnych produktów bez kompletu.
+- Najczęstsza para (atrybut, wartość): atrybut 112, wartość 49831, **11 239** produktów (było 23 068).
+  Strona 100 posortowana po nazwie: **43,6 ms** (było 64 ms), licznik 16 ms.
+- Fraza „kar”: 6 719 produktów (było 3 921); „karomi”: 0 (było 19).
+- Przeglądarka: link z frazą, sortowaniem i stroną odtwarza widok; formularz produktu i powrót na listę
+  z zachowanymi filtrami działają; brak błędów w konsoli.
+- **Do zrobienia:** skrypt `explain/002-list.sql` ma identyfikatory i frazy ze starego zbioru, a
+  `docs/wydajnosc.md` i pomiar zmiany masowej (103 s na 23 068 produktach) opisują stare dane.
