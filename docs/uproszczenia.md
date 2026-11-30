@@ -5,13 +5,13 @@
 Zadanie miało zająć jeden dzień pracy, więc część rzeczy świadomie uprościłem. Przy każdym uproszczeniu piszę,
 co z niego wynika i co zrobiłbym dalej.
 
-**Spis treści:** [Infrastruktura świadomie pominięta](#infrastruktura-świadomie-pominięta) ·
+**Spis treści:** [Kafka, Redis i Elasticsearch](#kafka-redis-i-elasticsearch) ·
 [Model danych](#model-danych) · [Lista](#lista) · [Formularz](#formularz) · [Zmiana masowa](#zmiana-masowa) ·
-[Pozostałe](#pozostałe)
+[Inne](#inne)
 
 ---
 
-## Infrastruktura świadomie pominięta
+## Kafka, Redis i Elasticsearch
 
 Przy tej skali każde z tych narzędzi kosztowałoby więcej pracy i utrzymania, niż by dało. Poniżej opisuję,
 w jakiej sytuacji bym je dodał.
@@ -166,7 +166,7 @@ Zaznaczenie jest tylko w pamięci strony, w przeciwieństwie do filtrów zapisan
 
 ---
 
-## Pozostałe
+## Inne
 
 - **Frontend nie odróżnia ładowania danych od awarii backendu.** W obu przypadkach nginx zwraca błąd `502` lub
   `504`, a frontend pokazuje „Trwa ładowanie danych…”. **Dalej:** osobny endpoint z informacją o stanie aplikacji,

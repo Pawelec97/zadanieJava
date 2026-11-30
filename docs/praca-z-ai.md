@@ -3,18 +3,18 @@
 [← README](../README.md)
 
 **Spis treści**
-1. [W skrócie](#1-w-skrócie)
-2. [Narzędzia i proces](#2-narzędzia-i-proces)
-3. [Kto podejmował decyzje](#3-kto-podejmował-decyzje)
-4. [Gdzie AI pomogło najbardziej](#4-gdzie-ai-pomogło-najbardziej)
-5. [Gdzie korygowałem agenta](#5-gdzie-korygowałem-agenta)
-6. [Błędy agenta i co je wyłapało](#6-błędy-agenta-i-co-je-wyłapało)
-7. [Pomiar przed optymalizacją](#7-pomiar-przed-optymalizacją)
-8. [Zasady, których pilnowałem](#8-zasady-których-pilnowałem)
+1. [Podsumowanie](#1-podsumowanie)
+2. [Proces pracy](#2-proces-pracy)
+3. [Decyzje](#3-decyzje)
+4. [Mocne strony agenta](#4-mocne-strony-agenta)
+5. [Korekty agenta](#5-korekty-agenta)
+6. [Defekty w kodzie agenta](#6-defekty-w-kodzie-agenta)
+7. [Najpierw pomiar, potem optymalizacja](#7-najpierw-pomiar-potem-optymalizacja)
+8. [Zasady pracy](#8-zasady-pracy)
 
 ---
 
-## 1. W skrócie
+## 1. Podsumowanie
 
 - Kod pisał agent Claude Code, a pracę porządkował GitHub Spec Kit: najpierw specyfikacja, potem plan, zadania
   i implementacja.
@@ -25,7 +25,7 @@
 
 ---
 
-## 2. Narzędzia i proces
+## 2. Proces pracy
 
 **Narzędzia:** Claude Code (agent pracujący bezpośrednio w repozytorium) i GitHub Spec Kit 1.4.6, czyli zestaw
 poleceń do pracy w stylu *Spec-Driven Development*: najpierw specyfikacja, dopiero potem kod.
@@ -52,7 +52,7 @@ Ramy dla agenta wyznaczały dwa dokumenty:
 
 ---
 
-## 3. Kto podejmował decyzje
+## 3. Decyzje
 
 Przy każdej decyzji agent pokazywał 2–3 warianty z konsekwencjami i rekomendacją, po jednej decyzji naraz.
 Wybierałem ja. Decyzji było około 35:
@@ -67,7 +67,7 @@ w repozytorium, a najważniejsze opisuję w [architekturze](architektura.md).
 
 ---
 
-## 4. Gdzie AI pomogło najbardziej
+## 4. Mocne strony agenta
 
 - Szybkie rozpisanie wariantów decyzji razem z ich konsekwencjami.
 - Powtarzalny kod: mapowania, kontrolery, formularze.
@@ -77,18 +77,18 @@ w repozytorium, a najważniejsze opisuję w [architekturze](architektura.md).
 
 ---
 
-## 5. Gdzie korygowałem agenta
+## 5. Korekty agenta
 
 | Sytuacja | Co zrobiłem | Efekt |
 |---|---|---|
 | Na starcie agent w kilka minut zainstalował Spec Kit i napisał konstytucję | zatrzymałem go pytaniem „co teraz robimy i dlaczego?” | od tej chwili najpierw plan, potem decyzje po jednej, dopiero potem kod |
 | W specyfikacji 001 drzewo kategorii miało „dowolną głębokość (do 6 poziomów)” | zapytałem, skąd 6 poziomów | okazało się, że agent pomylił parametr generatora danych z ograniczeniem modelu; poprawione przed planem, więc schemat nie ogranicza głębokości |
 | Przy zmianie masowej agent proponował partie po 500 produktów i pełną listę pominiętych | przypomniałem moje wcześniejsze notatki w [`pitfalls.md`](context/pitfalls.md) | zadanie zapisane w tabeli i liczniki według powodów zamiast listy dziesiątek tysięcy błędów; z tego wyszła osobna decyzja o procesie w tle (`@Scheduled` zamiast `@Async`) |
-| Spec Kit dodał do repozytorium około 5 tys. linii cudzych skryptów | zapytałem, co to za pliki | zostawiłem je z wyraźną informacją, że to narzędzie, a nie kod rozwiązania ([niżej](#8-zasady-których-pilnowałem)) |
+| Spec Kit dodał do repozytorium około 5 tys. linii cudzych skryptów | zapytałem, co to za pliki | zostawiłem je z wyraźną informacją, że to narzędzie, a nie kod rozwiązania ([niżej](#8-zasady-pracy)) |
 
 ---
 
-## 6. Błędy agenta i co je wyłapało
+## 6. Defekty w kodzie agenta
 
 | Błąd | Co go wyłapało | Poprawka |
 |---|---|---|
@@ -118,7 +118,7 @@ Od tej pory wymagam od agenta, żeby raportował, czego nie sprawdził.
 
 ---
 
-## 7. Pomiar przed optymalizacją
+## 7. Najpierw pomiar, potem optymalizacja
 
 Agent ma skłonność do rozwiązań „na zapas”: proponował dodatkowe indeksy i osobną, szybszą metodę zapisu wielu
 produktów w zmianie masowej. Przyjąłem zasadę: najpierw prosta wersja i pomiar na pełnych danych, a optymalizacja
@@ -133,7 +133,7 @@ Wyniki:
 
 ---
 
-## 8. Zasady, których pilnowałem
+## 8. Zasady pracy
 
 - **Każdy wygenerowany fragment przeczytany i zrozumiany przed commitem.** Na rozmowie odpowiadam za każdą
   linijkę.

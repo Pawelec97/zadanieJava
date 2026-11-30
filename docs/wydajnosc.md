@@ -7,15 +7,15 @@ Wszystkie pomiary wykonałem na pełnym wolumenie z treści zadania: **200 000 p
 działał w docker compose pod WSL2.
 
 **Spis treści**
-1. [Najważniejsze wyniki](#1-najważniejsze-wyniki)
-2. [Lista produktów](#2-lista-produktów)
+1. [Podsumowanie](#1-podsumowanie)
+2. [Lista z filtrami](#2-lista-z-filtrami)
 3. [Indeksy](#3-indeksy)
 4. [Formularz i zmiana masowa](#4-formularz-i-zmiana-masowa)
 5. [Start aplikacji i generator danych](#5-start-aplikacji-i-generator-danych)
 
 ---
 
-## 1. Najważniejsze wyniki
+## 1. Podsumowanie
 
 - Najwolniejsze zmierzone zapytanie listy trwa **64 ms**. Większość zapytań mieści się w kilku milisekundach.
 - Zapis produktu z pełną walidacją trwa około **44 ms**.
@@ -26,7 +26,7 @@ działał w docker compose pod WSL2.
 
 ---
 
-## 2. Lista produktów
+## 2. Lista z filtrami
 
 ### Jak mierzyłem
 
@@ -103,7 +103,7 @@ kolejności i nie musi ich sortować.
 Zmiana masowa zapisuje każdy produkt w osobnej, krótkiej transakcji, więc nie blokuje pracy innych użytkowników.
 Dlatego wystarcza jej ta sama metoda zapisu co formularzowi (`ProductService.save`). Szybsza metoda zapisująca
 wiele produktów naraz nie była potrzebna (uzasadnienie w
-[architekturze](architektura.md#każdy-produkt-zapisywany-osobno-tą-samą-metodą-co-formularz)).
+[architekturze](architektura.md#zapis-po-jednym-produkcie-tym-samym-kodem-co-formularz)).
 
 ---
 

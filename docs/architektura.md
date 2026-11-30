@@ -8,8 +8,8 @@ powodu i jakie warianty odrzuciłem. Pełne uzasadnienia z etapu planowania są 
 **Spis treści**
 1. [Jak zbudowana jest aplikacja](#1-jak-zbudowana-jest-aplikacja)
 2. [Model danych](#2-model-danych)
-3. [Reguła produktu aktywnego](#3-reguła-produktu-aktywnego)
-4. [Lista produktów](#4-lista-produktów)
+3. [Produkt aktywny](#3-produkt-aktywny)
+4. [Lista z filtrami](#4-lista-z-filtrami)
 5. [Formularz produktu](#5-formularz-produktu)
 6. [Zmiana masowa](#6-zmiana-masowa)
 7. [Generator danych](#7-generator-danych)
@@ -87,7 +87,7 @@ ma klucz obcy do słownika, więc baza nie przyjmie nieistniejącej pozycji.
 **Odrzucone:** kolumna JSONB z indeksem GIN. Zapis byłby prostszy, ale bez klucza obcego i bez typów spójność
 trzeba by pilnować wyłącznie w kodzie.
 
-### Drzewo kategorii jako ścieżka w kolumnie tekstowej
+### Drzewo kategorii jako materialized path
 
 Każda kategoria przechowuje pełną ścieżkę od korzenia, np. `/1/5/23/` (wzorzec *materialized path*). Wszystkie
 podkategorie kategorii 5 to te, których ścieżka zaczyna się od `/1/5/`, więc wystarczy zapytanie
@@ -141,7 +141,7 @@ logika domenowa ([`Ean13`](../backend/src/main/java/com/pawelec97/catalog/produc
 
 ---
 
-## 3. Reguła produktu aktywnego
+## 3. Produkt aktywny
 
 **Produkt aktywny zawsze ma wypełnione wszystkie wymagane atrybuty swojej kategorii, łącznie z odziedziczonymi.**
 Reguła musi działać tak samo niezależnie od tego, czy produkt zmienia się w formularzu, przez zmianę kategorii, czy
@@ -179,7 +179,7 @@ Osobny test sprawdza regułę na całej wygenerowanej bazie i po każdej zmianie
 
 ---
 
-## 4. Lista produktów
+## 4. Lista z filtrami
 
 ### Zapytanie pisane ręcznie w SQL
 
@@ -205,7 +205,7 @@ Fraza z 13 cyfr to dokładny EAN, z 7–12 cyfr to początek EAN-u. Pozostałe f
 nazwy przez indeks trigramowy (`pg_trgm`).
 
 **Odrzucone:** Elasticsearch, bo przy tej skali nie jest potrzebny. Kiedy by się przydał, opisuję w
-[uproszczeniach](uproszczenia.md#infrastruktura-świadomie-pominięta).
+[uproszczeniach](uproszczenia.md#kafka-redis-i-elasticsearch).
 
 ### Sortowanie i stronicowanie
 
@@ -254,7 +254,7 @@ które wartości znikną. Powrót do poprzedniej kategorii przed zapisem je przy
 Produkt aktywny musi mieć w tym samym zapisie komplet atrybutów nowej kategorii, inaczej użytkownik zobaczy błędy
 przy polach. Może też w tym samym zapisie świadomie zmienić status na szkic. System nigdy sam nie zmienia statusu.
 
-### Dodawanie wartości do słownika
+### Nowe pozycje dodawane z formularza
 
 Użytkownik może dodać do słownika nową wartość prosto z formularza. Wartości różniące się tylko wielkością liter
 lub spacjami są traktowane jako ta sama. Jeśli taka wartość już istnieje, formularz dostaje istniejącą pozycję
@@ -288,7 +288,7 @@ oczekujące zadanie. Blokada `FOR UPDATE SKIP LOCKED` sprawia, że dwa procesy n
 **Odrzucone:** Kafka i Spring Batch, bo wymagają więcej infrastruktury lub konfiguracji, a nie dają tu nic ponad
 tabelę.
 
-### Lista produktów ustalona na starcie
+### Produkty ustalone na starcie operacji
 
 Przy przyjęciu zlecenia zapisuję identyfikatory wszystkich produktów, których dotyczy (`bulk_job_item`). Dla opcji
 „wszystkie spełniające filtry” robi to jedno zapytanie `INSERT … SELECT` z tymi samymi warunkami co lista
@@ -298,7 +298,7 @@ Przy przyjęciu zlecenia zapisuję identyfikatory wszystkich produktów, któryc
 - przesyłanie identyfikatorów z przeglądarki, czyli nawet 25 tys. liczb w jednym żądaniu;
 - stosowanie filtra w trakcie przetwarzania: zbiór produktów zmieniałby się w czasie trwania operacji.
 
-### Każdy produkt zapisywany osobno tą samą metodą co formularz
+### Zapis po jednym produkcie tym samym kodem co formularz
 
 Każdy produkt zapisuje `ProductService.save`, we własnej transakcji
 ([`BulkProductUpdater`](../backend/src/main/java/com/pawelec97/catalog/bulk/BulkProductUpdater.java)). Obowiązuje więc ta sama walidacja co

@@ -6,7 +6,7 @@ Gdzie w repozytorium jest każda część rozwiązania. Każdy plik ma jedno zda
 wyjaśnia decyzje. Same decyzje są opisane w [architektura.md](architektura.md).
 
 **Spis treści:** [Backend](#backend) · [Baza danych](#baza-danych) · [Konfiguracja](#konfiguracja) ·
-[API](#api) · [Frontend](#frontend) · [Testy](#testy) · [Uruchomienie i narzędzia](#uruchomienie-i-narzędzia)
+[API](#api) · [Frontend](#frontend) · [Testy](#testy) · [Uruchamianie i pliki pomocnicze](#uruchamianie-i-pliki-pomocnicze)
 
 ---
 
@@ -18,7 +18,7 @@ Kod jest w [`backend/src/main/java/com/pawelec97/catalog/`](../backend/src/main/
 
 | Plik | Co robi | Więcej |
 |---|---|---|
-| [`ProductService`](../backend/src/main/java/com/pawelec97/catalog/product/ProductService.java) | **jedyne miejsce zapisu produktu**: walidacja, wartości, kompletność i wersja w jednej transakcji | [reguła produktu aktywnego](architektura.md#3-reguła-produktu-aktywnego) |
+| [`ProductService`](../backend/src/main/java/com/pawelec97/catalog/product/ProductService.java) | **jedyne miejsce zapisu produktu**: walidacja, wartości, kompletność i wersja w jednej transakcji | [reguła produktu aktywnego](architektura.md#3-produkt-aktywny) |
 | [`ProductValidator`](../backend/src/main/java/com/pawelec97/catalog/product/ProductValidator.java) | sprawdza produkt i zbiera wszystkie błędy naraz, żeby pokazać je przy polach | jw. |
 | [`AttributeValueRules`](../backend/src/main/java/com/pawelec97/catalog/product/AttributeValueRules.java) | reguła „wartość jest wypełniona” i liczenie kompletności; używa jej też generator | jw. |
 | [`Ean13`](../backend/src/main/java/com/pawelec97/catalog/product/Ean13.java) | sprawdza format i cyfrę kontrolną EAN-13 | [EAN jako tekst](architektura.md#ean-jako-tekst) |
@@ -27,16 +27,16 @@ Kod jest w [`backend/src/main/java/com/pawelec97/catalog/`](../backend/src/main/
 | [`AttributeValue`](../backend/src/main/java/com/pawelec97/catalog/product/AttributeValue.java), [`EffectiveAttribute`](../backend/src/main/java/com/pawelec97/catalog/product/EffectiveAttribute.java) | wartość atrybutu i atrybut obowiązujący w kategorii, bez zależności od JPA | |
 | [`ProductController`](../backend/src/main/java/com/pawelec97/catalog/product/ProductController.java) | API formularza: odczyt, dodanie i edycja produktu | [formularz](architektura.md#5-formularz-produktu) |
 | [`ProductDetailsQuery`](../backend/src/main/java/com/pawelec97/catalog/product/ProductDetailsQuery.java) | odczyt produktu do formularza dwoma zapytaniami, niezależnie od liczby atrybutów | jw. |
-| [`ProductListController`](../backend/src/main/java/com/pawelec97/catalog/product/ProductListController.java) | API listy produktów | [lista](architektura.md#4-lista-produktów) |
+| [`ProductListController`](../backend/src/main/java/com/pawelec97/catalog/product/ProductListController.java) | API listy produktów | [lista](architektura.md#4-lista-z-filtrami) |
 | [`ProductListCriteria`](../backend/src/main/java/com/pawelec97/catalog/product/ProductListCriteria.java) | odczytuje i sprawdza parametry listy (filtry, fraza, sortowanie, strona) | jw. |
 | [`ProductListQuery`](../backend/src/main/java/com/pawelec97/catalog/product/ProductListQuery.java) | zapytanie SQL listy: strona wyników i liczba wszystkich wyników | jw., [wydajność](wydajnosc.md) |
-| [`ProductValidationException`](../backend/src/main/java/com/pawelec97/catalog/product/ProductValidationException.java), [`ListParametersException`](../backend/src/main/java/com/pawelec97/catalog/product/ListParametersException.java) | błędy zapisu i parametrów listy przypisane do pól | [obsługa błędów](#obsługa-błędów) |
+| [`ProductValidationException`](../backend/src/main/java/com/pawelec97/catalog/product/ProductValidationException.java), [`ListParametersException`](../backend/src/main/java/com/pawelec97/catalog/product/ListParametersException.java) | błędy zapisu i parametrów listy przypisane do pól | [obsługa błędów](#walidacja-i-konflikty-w-api) |
 
 ### `category`: drzewo kategorii
 
 | Plik | Co robi | Więcej |
 |---|---|---|
-| [`Category`](../backend/src/main/java/com/pawelec97/catalog/category/Category.java) | encja kategorii ze ścieżką `path` | [drzewo kategorii](architektura.md#drzewo-kategorii-jako-ścieżka-w-kolumnie-tekstowej) |
+| [`Category`](../backend/src/main/java/com/pawelec97/catalog/category/Category.java) | encja kategorii ze ścieżką `path` | [drzewo kategorii](architektura.md#drzewo-kategorii-jako-materialized-path) |
 | [`EffectiveAttributesQuery`](../backend/src/main/java/com/pawelec97/catalog/category/EffectiveAttributesQuery.java) | atrybuty kategorii razem z odziedziczonymi, jednym zapytaniem | [atrybuty dziedziczone](architektura.md#atrybuty-dziedziczone-liczone-zapytaniem) |
 | [`CategoryController`](../backend/src/main/java/com/pawelec97/catalog/category/CategoryController.java) | API: lista kategorii i pola formularza dla kategorii | |
 
@@ -46,14 +46,14 @@ Kod jest w [`backend/src/main/java/com/pawelec97/catalog/`](../backend/src/main/
 |---|---|---|
 | [`Attribute`](../backend/src/main/java/com/pawelec97/catalog/attribute/Attribute.java), [`AttributeType`](../backend/src/main/java/com/pawelec97/catalog/attribute/AttributeType.java) | encja atrybutu i jego typ (tekst, liczba, tak/nie, słownik) | [model danych](architektura.md#2-model-danych) |
 | [`CategoryAttribute`](../backend/src/main/java/com/pawelec97/catalog/attribute/CategoryAttribute.java) | przypisanie atrybutu do kategorii jako wymagany lub opcjonalny | jw. |
-| [`AttributeController`](../backend/src/main/java/com/pawelec97/catalog/attribute/AttributeController.java) | API: lista atrybutów, podpowiedzi wartości słownika, dodanie nowej wartości | [dodawanie wartości](architektura.md#dodawanie-wartości-do-słownika) |
+| [`AttributeController`](../backend/src/main/java/com/pawelec97/catalog/attribute/AttributeController.java) | API: lista atrybutów, podpowiedzi wartości słownika, dodanie nowej wartości | [dodawanie wartości](architektura.md#nowe-pozycje-dodawane-z-formularza) |
 
 ### `dictionary`: słowniki
 
 | Plik | Co robi | Więcej |
 |---|---|---|
-| [`Dictionary`](../backend/src/main/java/com/pawelec97/catalog/dictionary/Dictionary.java), [`DictionaryValue`](../backend/src/main/java/com/pawelec97/catalog/dictionary/DictionaryValue.java) | encje słownika i jego wartości | [słownik wspólny](architektura.md#słownik-wspólny-dla-wielu-atrybutów) |
-| [`DictionaryNormalizer`](../backend/src/main/java/com/pawelec97/catalog/dictionary/DictionaryNormalizer.java) | sprowadza wartość do jednej postaci (wielkość liter, spacje), po której wykrywane są duplikaty | [dodawanie wartości](architektura.md#dodawanie-wartości-do-słownika) |
+| [`Dictionary`](../backend/src/main/java/com/pawelec97/catalog/dictionary/Dictionary.java), [`DictionaryValue`](../backend/src/main/java/com/pawelec97/catalog/dictionary/DictionaryValue.java) | encje słownika i jego wartości | [słownik wspólny](architektura.md#2-model-danych) |
+| [`DictionaryNormalizer`](../backend/src/main/java/com/pawelec97/catalog/dictionary/DictionaryNormalizer.java) | sprowadza wartość do jednej postaci (wielkość liter, spacje), po której wykrywane są duplikaty | [dodawanie wartości](architektura.md#nowe-pozycje-dodawane-z-formularza) |
 | [`DictionaryService`](../backend/src/main/java/com/pawelec97/catalog/dictionary/DictionaryService.java) | dodaje wartość albo zwraca istniejącą, także przy dwóch dodaniach w tej samej chwili | jw. |
 
 ### `bulk`: zmiana masowa
@@ -61,9 +61,9 @@ Kod jest w [`backend/src/main/java/com/pawelec97/catalog/`](../backend/src/main/
 | Plik | Co robi | Więcej |
 |---|---|---|
 | [`BulkJobController`](../backend/src/main/java/com/pawelec97/catalog/bulk/BulkJobController.java) | API: zlecenie operacji, jej status z raportem, ostatnie operacje | [zmiana masowa](architektura.md#6-zmiana-masowa) |
-| [`BulkJobService`](../backend/src/main/java/com/pawelec97/catalog/bulk/BulkJobService.java) | przyjmuje zlecenie: sprawdza je i zapisuje listę produktów, których dotyczy | [lista ustalona na starcie](architektura.md#lista-produktów-ustalona-na-starcie) |
+| [`BulkJobService`](../backend/src/main/java/com/pawelec97/catalog/bulk/BulkJobService.java) | przyjmuje zlecenie: sprawdza je i zapisuje listę produktów, których dotyczy | [lista ustalona na starcie](architektura.md#produkty-ustalone-na-starcie-operacji) |
 | [`BulkJobWorker`](../backend/src/main/java/com/pawelec97/catalog/bulk/BulkJobWorker.java) | proces w tle: bierze oczekującą operację, przetwarza produkty partiami i zapisuje postęp | [zadanie w tabeli](architektura.md#zadanie-zapisane-w-tabeli) |
-| [`BulkProductUpdater`](../backend/src/main/java/com/pawelec97/catalog/bulk/BulkProductUpdater.java) | zmienia jeden produkt przez `ProductService.save` i zamienia wynik na powód w raporcie | [każdy produkt osobno](architektura.md#każdy-produkt-zapisywany-osobno-tą-samą-metodą-co-formularz) |
+| [`BulkProductUpdater`](../backend/src/main/java/com/pawelec97/catalog/bulk/BulkProductUpdater.java) | zmienia jeden produkt przez `ProductService.save` i zamienia wynik na powód w raporcie | [każdy produkt osobno](architektura.md#zapis-po-jednym-produkcie-tym-samym-kodem-co-formularz) |
 
 ### `generator`: dane testowe
 
@@ -80,7 +80,7 @@ Kod jest w [`backend/src/main/java/com/pawelec97/catalog/`](../backend/src/main/
 
 Decyzje: [generator danych](architektura.md#7-generator-danych).
 
-### Obsługa błędów
+### Walidacja i konflikty w API
 
 [`ApiExceptionHandler`](../backend/src/main/java/com/pawelec97/catalog/ApiExceptionHandler.java) zamienia wyjątki na odpowiedzi w formacie ProblemDetail
 (`application/problem+json`):
@@ -168,7 +168,7 @@ z walidacją zod, a komponenty pochodzą z biblioteki Mantine. Pliki są pogrupo
 
 | Plik | Co robi | Więcej |
 |---|---|---|
-| [`ProductListPage.tsx`](../frontend/src/list/ProductListPage.tsx) | tabela, filtry, stronicowanie, zaznaczanie produktów do zmiany masowej | [lista](architektura.md#4-lista-produktów) |
+| [`ProductListPage.tsx`](../frontend/src/list/ProductListPage.tsx) | tabela, filtry, stronicowanie, zaznaczanie produktów do zmiany masowej | [lista](architektura.md#4-lista-z-filtrami) |
 | [`listParams.ts`](../frontend/src/list/listParams.ts) | zamiana stanu listy na parametry adresu i z powrotem | [stan w adresie](architektura.md#stan-listy-w-adresie-strony) |
 | [`SearchBox.tsx`](../frontend/src/list/SearchBox.tsx) | pole wyszukiwania; wysyła frazę po krótkiej przerwie w pisaniu | |
 | [`CategoryStatusFilters.tsx`](../frontend/src/list/CategoryStatusFilters.tsx) | filtr kategorii (lista ścieżek z wyszukiwaniem) i statusu | |
@@ -212,7 +212,7 @@ Jakie ryzyka pokrywają testy: [architektura → testy](architektura.md#8-testy)
 
 ---
 
-## Uruchomienie i narzędzia
+## Uruchamianie i pliki pomocnicze
 
 | Plik lub katalog | Co to jest |
 |---|---|
