@@ -30,7 +30,7 @@ Materiały robocze: [`docs/context/`](docs/context) (treść zadania, decyzje, n
 - **Jedno miejsce zapisu.** Formularz, zmiana kategorii i zmiana masowa zapisują produkt przez
   [`ProductService.save`](backend/src/main/java/com/pawelec97/catalog/product/ProductService.java): walidacja
   i zapis w jednej transakcji, a do tego ograniczenie `CHECK` w bazie.
-  → [szczegóły](docs/architektura.md#3-najważniejsza-reguła-produkt-aktywny)
+  → [szczegóły](docs/architektura.md#3-reguła-produktu-aktywnego)
 - **Model:** każda wartość atrybutu w osobnym wierszu z kolumną na typ, drzewo kategorii jako ścieżka w kolumnie
   tekstowej, kompletność liczona przy zapisie. → [model danych](docs/architektura.md#2-model-danych)
 - **Lista:** zapytanie pisane ręcznie w SQL, filtry w adresie strony; najwolniejszy zmierzony przypadek to 64 ms.

@@ -5,13 +5,13 @@
 Zadanie miało zająć jeden dzień pracy, więc część rzeczy świadomie uprościłem. Przy każdym uproszczeniu piszę,
 co z niego wynika i co zrobiłbym dalej.
 
-**Spis treści:** [Infrastruktura, której świadomie nie ma](#infrastruktura-której-świadomie-nie-ma) ·
+**Spis treści:** [Infrastruktura świadomie pominięta](#infrastruktura-świadomie-pominięta) ·
 [Model danych](#model-danych) · [Lista](#lista) · [Formularz](#formularz) · [Zmiana masowa](#zmiana-masowa) ·
 [Pozostałe](#pozostałe)
 
 ---
 
-## Infrastruktura, której świadomie nie ma
+## Infrastruktura świadomie pominięta
 
 Przy tej skali każde z tych narzędzi kosztowałoby więcej pracy i utrzymania, niż by dało. Poniżej opisuję,
 w jakiej sytuacji bym je dodał.

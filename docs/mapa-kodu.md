@@ -18,7 +18,7 @@ Kod jest w [`backend/src/main/java/com/pawelec97/catalog/`](../backend/src/main/
 
 | Plik | Co robi | Więcej |
 |---|---|---|
-| [`ProductService`](../backend/src/main/java/com/pawelec97/catalog/product/ProductService.java) | **jedyne miejsce zapisu produktu**: walidacja, wartości, kompletność i wersja w jednej transakcji | [reguła produktu aktywnego](architektura.md#3-najważniejsza-reguła-produkt-aktywny) |
+| [`ProductService`](../backend/src/main/java/com/pawelec97/catalog/product/ProductService.java) | **jedyne miejsce zapisu produktu**: walidacja, wartości, kompletność i wersja w jednej transakcji | [reguła produktu aktywnego](architektura.md#3-reguła-produktu-aktywnego) |
 | [`ProductValidator`](../backend/src/main/java/com/pawelec97/catalog/product/ProductValidator.java) | sprawdza produkt i zbiera wszystkie błędy naraz, żeby pokazać je przy polach | jw. |
 | [`AttributeValueRules`](../backend/src/main/java/com/pawelec97/catalog/product/AttributeValueRules.java) | reguła „wartość jest wypełniona” i liczenie kompletności; używa jej też generator | jw. |
 | [`Ean13`](../backend/src/main/java/com/pawelec97/catalog/product/Ean13.java) | sprawdza format i cyfrę kontrolną EAN-13 | [EAN jako tekst](architektura.md#ean-jako-tekst) |
@@ -36,8 +36,8 @@ Kod jest w [`backend/src/main/java/com/pawelec97/catalog/`](../backend/src/main/
 
 | Plik | Co robi | Więcej |
 |---|---|---|
-| [`Category`](../backend/src/main/java/com/pawelec97/catalog/category/Category.java) | encja kategorii ze ścieżką `path` | [drzewo kategorii](architektura.md#drzewo-kategorii-ścieżka-w-kolumnie-tekstowej) |
-| [`EffectiveAttributesQuery`](../backend/src/main/java/com/pawelec97/catalog/category/EffectiveAttributesQuery.java) | atrybuty kategorii razem z odziedziczonymi, jednym zapytaniem | [atrybuty dziedziczone](architektura.md#atrybuty-dziedziczone-liczone-nie-kopiowane) |
+| [`Category`](../backend/src/main/java/com/pawelec97/catalog/category/Category.java) | encja kategorii ze ścieżką `path` | [drzewo kategorii](architektura.md#drzewo-kategorii-jako-ścieżka-w-kolumnie-tekstowej) |
+| [`EffectiveAttributesQuery`](../backend/src/main/java/com/pawelec97/catalog/category/EffectiveAttributesQuery.java) | atrybuty kategorii razem z odziedziczonymi, jednym zapytaniem | [atrybuty dziedziczone](architektura.md#atrybuty-dziedziczone-liczone-zapytaniem) |
 | [`CategoryController`](../backend/src/main/java/com/pawelec97/catalog/category/CategoryController.java) | API: lista kategorii i pola formularza dla kategorii | |
 
 ### `attribute`: definicje atrybutów

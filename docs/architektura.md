@@ -8,7 +8,7 @@ powodu i jakie warianty odrzuciłem. Pełne uzasadnienia z etapu planowania są 
 **Spis treści**
 1. [Jak zbudowana jest aplikacja](#1-jak-zbudowana-jest-aplikacja)
 2. [Model danych](#2-model-danych)
-3. [Najważniejsza reguła: produkt aktywny](#3-najważniejsza-reguła-produkt-aktywny)
+3. [Reguła produktu aktywnego](#3-reguła-produktu-aktywnego)
 4. [Lista produktów](#4-lista-produktów)
 5. [Formularz produktu](#5-formularz-produktu)
 6. [Zmiana masowa](#6-zmiana-masowa)
@@ -75,7 +75,7 @@ erDiagram
 | `product_attribute_value.value_text / value_num / value_bool / dict_value_id` | jedna kolumna na każdy typ wartości; wypełniona jest zawsze dokładnie jedna |
 | `bulk_job`, `bulk_job_item` | zmiana masowa: definicja, status i liczniki oraz lista produktów, których dotyczy |
 
-### Wartości atrybutów: wiersz na każdą wartość
+### Wartości atrybutów w osobnych wierszach
 
 Każda wartość atrybutu to osobny wiersz w `product_attribute_value`. Wiersz ma osobną kolumnę na każdy typ
 wartości i zawsze wypełniona jest dokładnie jedna z nich. Pilnuje tego ograniczenie `CHECK` w bazie. Atrybut
@@ -87,7 +87,7 @@ ma klucz obcy do słownika, więc baza nie przyjmie nieistniejącej pozycji.
 **Odrzucone:** kolumna JSONB z indeksem GIN. Zapis byłby prostszy, ale bez klucza obcego i bez typów spójność
 trzeba by pilnować wyłącznie w kodzie.
 
-### Drzewo kategorii: ścieżka w kolumnie tekstowej
+### Drzewo kategorii jako ścieżka w kolumnie tekstowej
 
 Każda kategoria przechowuje pełną ścieżkę od korzenia, np. `/1/5/23/` (wzorzec *materialized path*). Wszystkie
 podkategorie kategorii 5 to te, których ścieżka zaczyna się od `/1/5/`, więc wystarczy zapytanie
@@ -102,7 +102,7 @@ wyświetleniu listy.
 - rekurencyjne zapytanie (`WITH RECURSIVE`): koszt przechodzenia drzewa przy każdym zapytaniu;
 - rozszerzenie `ltree`: robi to samo, a wymaga dodatkowego rozszerzenia bazy.
 
-### Atrybuty dziedziczone: liczone, nie kopiowane
+### Atrybuty dziedziczone liczone zapytaniem
 
 Atrybuty kategorii razem z odziedziczonymi pobiera jedno zapytanie
 ([`EffectiveAttributesQuery`](../backend/src/main/java/com/pawelec97/catalog/category/EffectiveAttributesQuery.java)). Kategoria nadrzędna to taka, której ścieżka
@@ -141,7 +141,7 @@ logika domenowa ([`Ean13`](../backend/src/main/java/com/pawelec97/catalog/produc
 
 ---
 
-## 3. Najważniejsza reguła: produkt aktywny
+## 3. Reguła produktu aktywnego
 
 **Produkt aktywny zawsze ma wypełnione wszystkie wymagane atrybuty swojej kategorii, łącznie z odziedziczonymi.**
 Reguła musi działać tak samo niezależnie od tego, czy produkt zmienia się w formularzu, przez zmianę kategorii, czy
@@ -157,7 +157,7 @@ metoda, która zapisuje produkt. Wołają ją formularz, zmiana kategorii i zmia
 3. przelicza kompletność;
 4. aktualizuje datę modyfikacji i numer wersji produktu.
 
-### Co znaczy „wypełniony”
+### Kiedy wartość jest wypełniona
 
 Za wypełnione uznaję `false` i `0`. Za puste: pusty tekst, tekst z samych spacji, brak wartości i pustą listę.
 Regułę zawiera [`AttributeValueRules`](../backend/src/main/java/com/pawelec97/catalog/product/AttributeValueRules.java).
@@ -205,7 +205,7 @@ Fraza z 13 cyfr to dokładny EAN, z 7–12 cyfr to początek EAN-u. Pozostałe f
 nazwy przez indeks trigramowy (`pg_trgm`).
 
 **Odrzucone:** Elasticsearch, bo przy tej skali nie jest potrzebny. Kiedy by się przydał, opisuję w
-[uproszczeniach](uproszczenia.md#infrastruktura-której-świadomie-nie-ma).
+[uproszczeniach](uproszczenia.md#infrastruktura-świadomie-pominięta).
 
 ### Sortowanie i stronicowanie
 
@@ -298,7 +298,7 @@ Przy przyjęciu zlecenia zapisuję identyfikatory wszystkich produktów, któryc
 - przesyłanie identyfikatorów z przeglądarki, czyli nawet 25 tys. liczb w jednym żądaniu;
 - stosowanie filtra w trakcie przetwarzania: zbiór produktów zmieniałby się w czasie trwania operacji.
 
-### Każdy produkt zapisywany osobno, tą samą metodą co formularz
+### Każdy produkt zapisywany osobno tą samą metodą co formularz
 
 Każdy produkt zapisuje `ProductService.save`, we własnej transakcji
 ([`BulkProductUpdater`](../backend/src/main/java/com/pawelec97/catalog/bulk/BulkProductUpdater.java)). Obowiązuje więc ta sama walidacja co
