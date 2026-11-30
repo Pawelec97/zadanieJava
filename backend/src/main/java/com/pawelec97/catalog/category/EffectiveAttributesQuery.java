@@ -1,7 +1,9 @@
 package com.pawelec97.catalog.category;
 
 import com.pawelec97.catalog.attribute.AttributeType;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
@@ -25,6 +27,19 @@ public class EffectiveAttributesQuery {
             ORDER BY bool_or(ca.required) DESC, a.name, a.id
             """;
 
+    /**
+     * Kategoria, w której atrybut przypisano najwyżej na ścieżce — „skąd pochodzi” pole formularza.
+     * Zaostrzenie w potomku nie zmienia pochodzenia (atrybut nadal jest odziedziczony).
+     */
+    private static final String ORIGIN_SQL = """
+            SELECT DISTINCT ON (ca.attribute_id) ca.attribute_id, anc.id, anc.name, length(anc.path) AS path_length
+            FROM category c
+            JOIN category anc ON c.path LIKE anc.path || '%'
+            JOIN category_attribute ca ON ca.category_id = anc.id
+            WHERE c.id = ?
+            ORDER BY ca.attribute_id, length(anc.path)
+            """;
+
     private final JdbcTemplate jdbc;
 
     public EffectiveAttributesQuery(JdbcTemplate jdbc) {
@@ -40,6 +55,19 @@ public class EffectiveAttributesQuery {
                 rs.getBoolean("multi_value"),
                 rs.getObject("dictionary_id", Long.class),
                 rs.getBoolean("required")), categoryId);
+    }
+
+    /** attributeId → kategoria pochodzenia; {@code level} rośnie od korzenia w dół ścieżki. */
+    public Map<Long, AttributeOrigin> originsForCategory(long categoryId) {
+        Map<Long, AttributeOrigin> origins = new HashMap<>();
+        jdbc.query(ORIGIN_SQL, rs -> {
+            origins.put(rs.getLong("attribute_id"),
+                    new AttributeOrigin(rs.getLong("id"), rs.getString("name"), rs.getInt("path_length")));
+        }, categoryId);
+        return origins;
+    }
+
+    public record AttributeOrigin(long categoryId, String categoryName, int level) {
     }
 
     public record EffectiveAttributeDefinition(long attributeId, String code, String name, AttributeType type,

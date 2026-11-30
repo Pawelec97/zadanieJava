@@ -4,6 +4,7 @@ import {
   buildPayload,
   completeness,
   EMPTY_FORM,
+  groupByOrigin,
   hasChanges,
   isFilled,
   isValidEan13,
@@ -20,6 +21,8 @@ const field = (attributeId: number, type: AttributeFieldDef['type'], required = 
   multiValue,
   required,
   dictionaryId: type === 'DICTIONARY' ? 1 : null,
+  originCategoryId: 1,
+  originCategoryName: 'Kategoria',
 })
 
 describe('isFilled — ta sama reguła co AttributeValueRules (backend)', () => {
@@ -141,5 +144,18 @@ describe('toFormValues', () => {
     expect(values.attributes).toEqual({ '2': ['12,5'], '3': ['false'], '4': ['1017'] })
     expect(values.categoryId).toBe('23')
     expect(labels).toEqual({ '1017': 'Znak' })
+  })
+})
+
+describe('groupByOrigin', () => {
+  it('grupuje pola wg kategorii pochodzenia, zachowując kolejność z backendu', () => {
+    const fromRoot = { ...field(1, 'TEXT'), originCategoryId: 10, originCategoryName: 'Dom' }
+    const fromLeaf = { ...field(2, 'NUMBER'), originCategoryId: 20, originCategoryName: 'Lampy' }
+    const fromRoot2 = { ...field(3, 'BOOLEAN', false), originCategoryId: 10, originCategoryName: 'Dom' }
+
+    expect(groupByOrigin([fromRoot, fromRoot2, fromLeaf])).toEqual([
+      { categoryId: 10, categoryName: 'Dom', fields: [fromRoot, fromRoot2] },
+      { categoryId: 20, categoryName: 'Lampy', fields: [fromLeaf] },
+    ])
   })
 })

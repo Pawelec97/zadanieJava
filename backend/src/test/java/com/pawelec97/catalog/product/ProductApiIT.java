@@ -167,10 +167,12 @@ class ProductApiIT {
     }
 
     @Test
-    void categoryAttributesListRequiredFirstThenByName() throws Exception {
+    void categoryAttributesGroupedByOriginFromRootThenRequiredFirst() throws Exception {
         JsonNode fields = body(mvc.perform(get("/api/categories/" + LEAF_A + "/attributes")).andExpect(status().isOk()));
 
-        assertThat(fields.findValuesAsText("code")).containsExactly("AUTHOR_F", "PAGES_F", "COLOR_F", "PUB_F");
+        assertThat(fields.findValuesAsText("code")).containsExactly("AUTHOR_F", "COLOR_F", "PAGES_F", "PUB_F");
+        assertThat(fields.findValuesAsText("originCategoryName")).containsExactly("Root", "Root", "LeafA", "LeafA");
+        assertThat(fields.get(0).has("originLevel")).isFalse();
         mvc.perform(get("/api/categories/999999999/attributes")).andExpect(status().isNotFound());
     }
 

@@ -34,6 +34,20 @@ export function completeness(fields: AttributeFieldDef[], attributes: Record<str
   return { filled, total: required.length }
 }
 
+/** Pola w grupach wg kategorii pochodzenia, w kolejności z backendu (od korzenia do wybranej kategorii). */
+export function groupByOrigin(fields: AttributeFieldDef[]) {
+  const groups = new Map<number, { categoryId: number; categoryName: string; fields: AttributeFieldDef[] }>()
+  for (const f of fields) {
+    const group = groups.get(f.originCategoryId)
+    if (group) {
+      group.fields.push(f)
+    } else {
+      groups.set(f.originCategoryId, { categoryId: f.originCategoryId, categoryName: f.originCategoryName, fields: [f] })
+    }
+  }
+  return [...groups.values()]
+}
+
 export function missingRequired(fields: AttributeFieldDef[], attributes: Record<string, string[]>) {
   return fields.filter((f) => f.required && !isFilled(attributes[String(f.attributeId)]))
 }

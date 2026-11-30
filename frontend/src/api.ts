@@ -51,6 +51,9 @@ export interface AttributeFieldDef {
   multiValue: boolean
   required: boolean
   dictionaryId: number | null
+  /** Kategoria na ścieżce, z której atrybut jest dziedziczony (lub wybrana kategoria). */
+  originCategoryId: number
+  originCategoryName: string
 }
 
 /** Jedna wartość w JSON: ustawione jedno pole; `label` tylko w odczycie (etykieta wartości słownika). */

@@ -34,6 +34,7 @@ import {
   buildPayload,
   completeness,
   EMPTY_FORM,
+  groupByOrigin,
   hasChanges,
   type FormValues,
   isFilled,
@@ -391,17 +392,29 @@ function ProductFormPage() {
             </Alert>
           )}
           {fields.isPending && categoryId !== null && <Loader size="sm" />}
-          <SimpleGrid cols={2}>
-            {fieldDefs.map((f) => (
-              <AttributeField
-                key={f.attributeId}
-                field={f}
-                control={control}
-                labels={labels}
-                onLabels={(more) => setAddedLabels((current) => ({ ...current, ...more }))}
-              />
+          <Stack gap="lg">
+            {groupByOrigin(fieldDefs).map((group) => (
+              <div key={group.categoryId}>
+                <Group gap="xs" mb="xs">
+                  <Text fw={600}>{group.categoryName}</Text>
+                  <Text size="xs" c="dimmed">
+                    {String(group.categoryId) === categoryId ?'wybrana kategoria' : 'dziedziczone'}
+                  </Text>
+                </Group>
+                <SimpleGrid cols={2}>
+                  {group.fields.map((f) => (
+                    <AttributeField
+                      key={f.attributeId}
+                      field={f}
+                      control={control}
+                      labels={labels}
+                      onLabels={(more) => setAddedLabels((current) => ({ ...current, ...more }))}
+                    />
+                  ))}
+                </SimpleGrid>
+              </div>
             ))}
-          </SimpleGrid>
+          </Stack>
           {status === 'ACTIVE' && progress.filled < progress.total && (
             <Text c="orange" size="sm" mt="sm">
               Produkt aktywny wymaga wszystkich wymaganych atrybutów.
