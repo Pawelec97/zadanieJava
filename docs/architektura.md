@@ -23,8 +23,12 @@ Backend to jedna aplikacja Spring Boot podzielona na pakiety według obszarów: 
 `dictionary`, `product`, `bulk` (zmiana masowa) i `generator`. Nie ma osobnych modułów Maven ani warstw portów
 i adapterów. Przy tej skali kosztowałyby więcej pracy, niż dają korzyści.
 
-Frontend to aplikacja React, która rozmawia z backendem przez REST. W docker compose oba serwuje nginx pod jednym
-adresem, więc nie trzeba konfigurować CORS.
+Frontend to aplikacja React, która rozmawia z backendem przez REST. Pliki są pogrupowane według ekranów:
+`list/` (lista produktów), `form/` (formularz) i `bulk/` (zmiana masowa). Dane z API pobiera i odświeża
+TanStack Query, formularz obsługuje React Hook Form z walidacją zod, a komponenty pochodzą z biblioteki Mantine.
+W docker compose frontend i API serwuje nginx pod jednym adresem, więc nie trzeba konfigurować CORS.
+
+Który plik za co odpowiada: [mapa kodu](mapa-kodu.md).
 
 ---
 
@@ -100,7 +104,8 @@ wyświetleniu listy.
 
 ### Atrybuty dziedziczone: liczone, nie kopiowane
 
-Atrybuty kategorii razem z odziedziczonymi pobiera jedno zapytanie. Kategoria nadrzędna to taka, której ścieżka
+Atrybuty kategorii razem z odziedziczonymi pobiera jedno zapytanie
+([`EffectiveAttributesQuery`](../backend/src/main/java/com/pawelec97/catalog/category/EffectiveAttributesQuery.java)). Kategoria nadrzędna to taka, której ścieżka
 jest początkiem ścieżki danej kategorii. Jeśli ten sam atrybut występuje na kilku poziomach, jest wymagany, gdy
 choć jeden poziom oznacza go jako wymagany.
 
@@ -130,7 +135,7 @@ atrybutów. Unikalność wartości w słowniku zapewnia indeks na parze (słowni
 ### EAN jako tekst
 
 EAN jest przechowywany jako `varchar(13)`. Baza sprawdza, że to dokładnie 13 cyfr, a cyfrę kontrolną sprawdza
-logika domenowa.
+logika domenowa ([`Ean13`](../backend/src/main/java/com/pawelec97/catalog/product/Ean13.java)).
 
 **Odrzucone:** typ liczbowy, który gubi zera na początku. W wygenerowanych danych zerem zaczyna się 25 236 EAN-ów.
 
@@ -144,9 +149,10 @@ w zmianie masowej.
 
 ### Jedno miejsce zapisu
 
-`ProductService.save` (`product/ProductService.java`) to jedyna metoda, która zapisuje produkt. Wołają ją
-formularz, zmiana kategorii i zmiana masowa. W jednej transakcji:
-1. sprawdza poprawność (`ProductValidator` zbiera wszystkie błędy naraz, żeby pokazać je przy polach);
+[`ProductService.save`](../backend/src/main/java/com/pawelec97/catalog/product/ProductService.java) to jedyna
+metoda, która zapisuje produkt. Wołają ją formularz, zmiana kategorii i zmiana masowa. W jednej transakcji:
+1. sprawdza poprawność ([`ProductValidator`](../backend/src/main/java/com/pawelec97/catalog/product/ProductValidator.java)
+   zbiera wszystkie błędy naraz, żeby pokazać je przy polach);
 2. zapisuje wartości atrybutów;
 3. przelicza kompletność;
 4. aktualizuje datę modyfikacji i numer wersji produktu.
@@ -154,8 +160,9 @@ formularz, zmiana kategorii i zmiana masowa. W jednej transakcji:
 ### Co znaczy „wypełniony”
 
 Za wypełnione uznaję `false` i `0`. Za puste: pusty tekst, tekst z samych spacji, brak wartości i pustą listę.
-Regułę zawiera `AttributeValueRules`. Ta sama reguła działa w generatorze danych i w formularzu, a testy po obu
-stronach sprawdzają te same przypadki.
+Regułę zawiera [`AttributeValueRules`](../backend/src/main/java/com/pawelec97/catalog/product/AttributeValueRules.java).
+Ta sama reguła działa w generatorze danych i w formularzu
+([`productForm.ts`](../frontend/src/form/productForm.ts)), a testy po obu stronach sprawdzają te same przypadki.
 
 ### Wersja produktu zmienia się przy każdej zmianie wartości
 
@@ -165,7 +172,8 @@ nie zmienił, a dwie osoby edytujące tylko atrybuty mogłyby nadpisać sobie na
 ### Zabezpieczenie w bazie
 
 Nawet przy błędzie w kodzie baza nie przyjmie niekompletnego produktu aktywnego:
-`CHECK (status <> 'ACTIVE' OR required_filled = required_total)`.
+`CHECK (status <> 'ACTIVE' OR required_filled = required_total)` w
+[`V1__schema.sql`](../backend/src/main/resources/db/migration/V1__schema.sql).
 
 Osobny test sprawdza regułę na całej wygenerowanej bazie i po każdej zmianie masowej.
 
@@ -175,7 +183,8 @@ Osobny test sprawdza regułę na całej wygenerowanej bazie i po każdej zmianie
 
 ### Zapytanie pisane ręcznie w SQL
 
-Zapytanie listy składam ręcznie (`NamedParameterJdbcTemplate`). Dzięki temu w kodzie jest dokładnie to zapytanie,
+Zapytanie listy ([`ProductListQuery`](../backend/src/main/java/com/pawelec97/catalog/product/ProductListQuery.java))
+składam ręcznie i wykonuję przez `NamedParameterJdbcTemplate`. Dzięki temu w kodzie jest dokładnie to zapytanie,
 które sprawdzałem `EXPLAIN ANALYZE` (wyniki w [wydajnosc.md](wydajnosc.md)). Wartości filtrów zawsze trafiają do
 zapytania jako parametry, a kolumna sortowania pochodzi z zamkniętej listy (enum), więc SQL injection nie jest
 możliwe.
@@ -250,12 +259,15 @@ przy polach. Może też w tym samym zapisie świadomie zmienić status na szkic.
 Użytkownik może dodać do słownika nową wartość prosto z formularza. Wartości różniące się tylko wielkością liter
 lub spacjami są traktowane jako ta sama. Jeśli taka wartość już istnieje, formularz dostaje istniejącą pozycję
 zamiast duplikatu. Działa to także wtedy, gdy dwie osoby dodają tę samą wartość w tej samej chwili, bo pilnuje
-tego unikalny indeks w bazie (`INSERT … ON CONFLICT DO NOTHING`).
+tego unikalny indeks w bazie (`INSERT … ON CONFLICT DO NOTHING` w
+[`DictionaryService`](../backend/src/main/java/com/pawelec97/catalog/dictionary/DictionaryService.java)).
 
 ### Walidacja
 
-O poprawności decyduje backend i zwraca błędy przypisane do pól (format ProblemDetail). Frontend sprawdza format
-i wymagane pola tylko po to, żeby użytkownik szybciej zobaczył błąd.
+O poprawności decyduje backend. Zwraca kod `400` z błędami przypisanymi do pól w formacie ProblemDetail
+([`ApiExceptionHandler`](../backend/src/main/java/com/pawelec97/catalog/ApiExceptionHandler.java)), a formularz
+pokazuje je przy odpowiednich polach. Frontend sprawdza format i wymagane pola tylko po to, żeby użytkownik
+szybciej zobaczył błąd.
 
 ---
 
@@ -267,7 +279,8 @@ nową wartość. Operacja działa w tle, a jej postęp i raport są na osobnej s
 ### Zadanie zapisane w tabeli
 
 Zlecenie zmiany masowej trafia do tabeli `bulk_job`. Backend od razu odpowiada kodem `202` z numerem zadania,
-a frontend co chwilę pyta o jego status. Zadania wykonuje proces w tle (`@Scheduled`), który bierze najstarsze
+a frontend co chwilę pyta o jego status. Zadania wykonuje proces w tle
+([`BulkJobWorker`](../backend/src/main/java/com/pawelec97/catalog/bulk/BulkJobWorker.java), `@Scheduled`), który bierze najstarsze
 oczekujące zadanie. Blokada `FOR UPDATE SKIP LOCKED` sprawia, że dwa procesy nie wezmą tego samego zadania.
 
 **Dlaczego:** tabela daje status, postęp i raport bez dodatkowej infrastruktury.
@@ -278,7 +291,8 @@ tabelę.
 ### Lista produktów ustalona na starcie
 
 Przy przyjęciu zlecenia zapisuję identyfikatory wszystkich produktów, których dotyczy (`bulk_job_item`). Dla opcji
-„wszystkie spełniające filtry” robi to jedno zapytanie `INSERT … SELECT` z tymi samymi warunkami co lista.
+„wszystkie spełniające filtry” robi to jedno zapytanie `INSERT … SELECT` z tymi samymi warunkami co lista
+([`BulkJobService`](../backend/src/main/java/com/pawelec97/catalog/bulk/BulkJobService.java)).
 
 **Odrzucone:**
 - przesyłanie identyfikatorów z przeglądarki, czyli nawet 25 tys. liczb w jednym żądaniu;
@@ -286,7 +300,8 @@ Przy przyjęciu zlecenia zapisuję identyfikatory wszystkich produktów, któryc
 
 ### Każdy produkt zapisywany osobno, tą samą metodą co formularz
 
-Każdy produkt zapisuje `ProductService.save`, we własnej transakcji. Obowiązuje więc ta sama walidacja co
+Każdy produkt zapisuje `ProductService.save`, we własnej transakcji
+([`BulkProductUpdater`](../backend/src/main/java/com/pawelec97/catalog/bulk/BulkProductUpdater.java)). Obowiązuje więc ta sama walidacja co
 w formularzu, a krótkie transakcje nie blokują pracy innych użytkowników.
 
 **Odrzucone:** osobna, szybsza metoda zapisu wielu produktów naraz. Byłaby drugim miejscem zapisu, w którym
@@ -314,7 +329,9 @@ pominięto (z podziałem na powody) i ile się nie udało, z przykładami.
 
 ## 7. Generator danych
 
-Dane testowe (200 000 produktów) tworzy migracja Flyway napisana w Javie (`V2`). Wykonuje się raz. Aplikacja jest
+Dane testowe (200 000 produktów) tworzy migracja Flyway napisana w Javie
+([`V2__GenerateData`](../backend/src/main/java/com/pawelec97/catalog/generator/V2__GenerateData.java), pakiet
+`generator`). Wykonuje się raz. Aplikacja jest
 gotowa dopiero po załadowaniu danych, a przerwanie ładowania cofa transakcję, więc następny start zaczyna od nowa.
 
 **Odrzucone:**
@@ -340,11 +357,11 @@ inaczej niż PostgreSQL, więc testy na niej nie potwierdziłyby, że zapytania 
 
 | Obszar | Test |
 |---|---|
-| Wygenerowane dane: żaden aktywny produkt bez kompletu, produkty tylko w liściach, zgodna kompletność | `GeneratedDataInvariantsIT` |
-| Reguła produktu aktywnego, produkty tylko w liściach, „wypełniony”, EAN | `ProductServiceIT`, `AttributeValueRulesTest`, `Ean13Test` |
-| API formularza, zmiana kategorii, `409`, **dwa zapisy w tej samej chwili** (jeden `200`, drugi `409`) | `ProductApiIT` |
-| Filtry, sortowanie i stronicowanie listy | `ProductListQueryIT` |
-| Słownik: normalizacja, duplikaty, **równoczesne dodanie tej samej wartości** | `DictionaryNormalizerTest`, `DictionaryServiceIT` |
-| Podpowiedzi słownika (dopasowanie, znaki specjalne we frazie) | `AttributeValuesIT` |
-| **Zmiana masowa**: różne kategorie, aktywne i szkice, zastępowanie wartości, stała lista produktów, konflikt z formularzem, restart | `BulkJobIT` |
-| Frontend: reguły formularza (kompletność, liczby z przecinkiem, dane wysyłane do API), parametry listy | Vitest |
+| Wygenerowane dane: żaden aktywny produkt bez kompletu, produkty tylko w liściach, zgodna kompletność | [`GeneratedDataInvariantsIT`](../backend/src/test/java/com/pawelec97/catalog/generator/GeneratedDataInvariantsIT.java) |
+| Reguła produktu aktywnego, produkty tylko w liściach, „wypełniony”, EAN | [`ProductServiceIT`](../backend/src/test/java/com/pawelec97/catalog/product/ProductServiceIT.java), [`AttributeValueRulesTest`](../backend/src/test/java/com/pawelec97/catalog/product/AttributeValueRulesTest.java), [`Ean13Test`](../backend/src/test/java/com/pawelec97/catalog/product/Ean13Test.java) |
+| API formularza, zmiana kategorii, `409`, **dwa zapisy w tej samej chwili** (jeden `200`, drugi `409`) | [`ProductApiIT`](../backend/src/test/java/com/pawelec97/catalog/product/ProductApiIT.java) |
+| Filtry, sortowanie i stronicowanie listy | [`ProductListQueryIT`](../backend/src/test/java/com/pawelec97/catalog/product/ProductListQueryIT.java) |
+| Słownik: normalizacja, duplikaty, **równoczesne dodanie tej samej wartości** | [`DictionaryNormalizerTest`](../backend/src/test/java/com/pawelec97/catalog/dictionary/DictionaryNormalizerTest.java), [`DictionaryServiceIT`](../backend/src/test/java/com/pawelec97/catalog/dictionary/DictionaryServiceIT.java) |
+| Podpowiedzi słownika (dopasowanie, znaki specjalne we frazie) | [`AttributeValuesIT`](../backend/src/test/java/com/pawelec97/catalog/attribute/AttributeValuesIT.java) |
+| **Zmiana masowa**: różne kategorie, aktywne i szkice, zastępowanie wartości, stała lista produktów, konflikt z formularzem, restart | [`BulkJobIT`](../backend/src/test/java/com/pawelec97/catalog/bulk/BulkJobIT.java) |
+| Frontend: reguły formularza (kompletność, liczby z przecinkiem, dane wysyłane do API), parametry listy | Vitest: [`productForm.test.ts`](../frontend/src/form/productForm.test.ts), [`listParams.test.ts`](../frontend/src/list/listParams.test.ts) |

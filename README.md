@@ -16,7 +16,8 @@ React Hook Form + zod · JUnit 5 + Testcontainers, Vitest.
 
 | Dokument | Co w nim jest |
 |---|---|
-| [Architektura i decyzje](docs/architektura.md) | model danych, reguła produktu aktywnego, lista, formularz, zmiana masowa, generator, testy — każda decyzja z odrzuconymi alternatywami |
+| [Architektura i decyzje](docs/architektura.md) | model danych, reguła produktu aktywnego, lista, formularz, zmiana masowa, generator, testy; każda decyzja z odrzuconymi wariantami |
+| [Mapa kodu](docs/mapa-kodu.md) | który plik za co odpowiada: pakiety backendu, migracje, konfiguracja, endpointy API, ekrany i pliki frontendu, testy |
 | [Wydajność](docs/wydajnosc.md) | `EXPLAIN ANALYZE` zapytań listy na pełnych danych, indeksy, czasy formularza i zmiany masowej |
 | [Uproszczenia i co dalej](docs/uproszczenia.md) | czego świadomie nie zrobiłem (Kafka, Redis, Elasticsearch, edycja drzewa…) i jak bym to rozwinął |
 | [Praca z AI](docs/praca-z-ai.md) | proces Spec Kit + Claude Code, gdzie korygowałem agenta, jakie błędy złapały testy i ręczna weryfikacja |
@@ -26,16 +27,18 @@ Materiały robocze: [`docs/context/`](docs/context) (treść zadania, decyzje, n
 
 ## W skrócie
 
-- **Jedna ścieżka zapisu.** Formularz, zmiana kategorii i zmiana masowa przechodzą przez `ProductService.save` —
-  walidacja i zapis w jednej transakcji, do tego `CHECK` w bazie. → [szczegóły](docs/architektura.md#3-najważniejsza-reguła-produkt-aktywny)
-- **Model:** EAV z typowanymi kolumnami, drzewo jako materialized path, kompletność liczona przy zapisie.
-  → [model danych](docs/architektura.md#2-model-danych)
-- **Lista:** ręcznie składany SQL, stan w adresie URL; najgorszy zmierzony przypadek 64 ms.
+- **Jedno miejsce zapisu.** Formularz, zmiana kategorii i zmiana masowa zapisują produkt przez
+  [`ProductService.save`](backend/src/main/java/com/pawelec97/catalog/product/ProductService.java): walidacja
+  i zapis w jednej transakcji, a do tego ograniczenie `CHECK` w bazie.
+  → [szczegóły](docs/architektura.md#3-najważniejsza-reguła-produkt-aktywny)
+- **Model:** każda wartość atrybutu w osobnym wierszu z kolumną na typ, drzewo kategorii jako ścieżka w kolumnie
+  tekstowej, kompletność liczona przy zapisie. → [model danych](docs/architektura.md#2-model-danych)
+- **Lista:** zapytanie pisane ręcznie w SQL, filtry w adresie strony; najwolniejszy zmierzony przypadek to 64 ms.
   → [wydajność](docs/wydajnosc.md)
-- **Równoczesna edycja:** optymistyczne blokowanie, `409` bez utraty wpisanych danych.
+- **Równoczesna edycja:** numer wersji produktu; przy konflikcie `409`, a wpisane dane zostają w formularzu.
   → [formularz](docs/architektura.md#5-formularz-produktu)
-- **Zmiana masowa:** job w tabeli, snapshot produktów, częściowy sukces z raportem; 23 068 produktów w 103 s.
-  → [zmiana masowa](docs/architektura.md#6-zmiana-masowa)
+- **Zmiana masowa:** zadanie zapisane w tabeli, lista produktów ustalona na starcie, częściowy sukces z raportem;
+  23 068 produktów w 103 s. → [zmiana masowa](docs/architektura.md#6-zmiana-masowa)
 
 ---
 
@@ -78,10 +81,10 @@ Co jest testowane i gdzie: [architektura → testy](docs/architektura.md#8-testy
 
 | Katalog | Zawartość |
 |---|---|
-| [`backend/`](backend) | Spring Boot — pakiety `category`, `attribute`, `dictionary`, `product`, `bulk`, `generator` |
-| [`frontend/`](frontend) | React — lista (`ProductListPage`), formularz (`ProductFormPage`), zmiana masowa (`BulkUpdateModal`, `BulkJobPage`) |
+| [`backend/`](backend) | Spring Boot, pakiety `product`, `category`, `attribute`, `dictionary`, `bulk`, `generator` |
+| [`frontend/src/`](frontend/src) | React, katalogi według ekranów: `list/` (lista), `form/` (formularz), `bulk/` (zmiana masowa) |
 | [`docs/`](docs) | dokumentacja (linki wyżej) i materiały robocze w `docs/context/` |
-| [`specs/`](specs) | specyfikacje, plany i listy zadań 001–004 (Spec Kit) — źródło decyzji szczegółowych |
+| [`specs/`](specs) | specyfikacje, plany i listy zadań 001–004 (Spec Kit), źródło decyzji szczegółowych |
 
-`.specify/` i `.claude/skills/` wygenerował `specify init` — to narzędzie, nie kod rozwiązania
-(więcej w [Praca z AI](docs/praca-z-ai.md)).
+Opis każdego pliku: [mapa kodu](docs/mapa-kodu.md). Katalogi `.specify/` i `.claude/skills/` wygenerował
+`specify init`. To narzędzie, a nie kod rozwiązania (więcej w [Praca z AI](docs/praca-z-ai.md)).
