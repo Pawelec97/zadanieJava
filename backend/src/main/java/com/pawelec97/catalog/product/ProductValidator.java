@@ -1,5 +1,6 @@
 package com.pawelec97.catalog.product;
 
+import com.pawelec97.catalog.common.ValidationException;
 import com.pawelec97.catalog.attribute.AttributeType;
 import com.pawelec97.catalog.category.EffectiveAttributesQuery.EffectiveAttributeDefinition;
 import java.math.BigDecimal;
@@ -89,7 +90,7 @@ public final class ProductValidator {
         }
 
         if (!errors.isEmpty()) {
-            throw new ProductValidationException(errors);
+            throw new ValidationException(errors);
         }
         return cleaned;
     }

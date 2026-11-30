@@ -1,5 +1,6 @@
 package com.pawelec97.catalog.product;
 
+import com.pawelec97.catalog.common.ValidationException;
 import static com.pawelec97.catalog.product.AttributeValue.ofBool;
 import static com.pawelec97.catalog.product.AttributeValue.ofNumber;
 import static com.pawelec97.catalog.product.AttributeValue.ofText;
@@ -103,8 +104,8 @@ class ProductServiceIT {
                 PAGES, List.of(ofNumber(new BigDecimal("320")))));
 
         assertThatThrownBy(() -> service.save(command))
-                .isInstanceOf(ProductValidationException.class)
-                .satisfies(e -> assertThat(((ProductValidationException) e).fieldErrors())
+                .isInstanceOf(ValidationException.class)
+                .satisfies(e -> assertThat(((ValidationException) e).errors())
                         .containsExactly(Map.entry("attributes.EBOOK", "REQUIRED_FOR_ACTIVE")));
         assertThat(jdbc.queryForObject("SELECT count(*) FROM product WHERE ean = ?", Long.class, EAN))
                 .isZero();
@@ -129,8 +130,8 @@ class ProductServiceIT {
                 EBOOK, List.of(ofBool(true))));
 
         assertThatThrownBy(() -> service.save(command))
-                .isInstanceOf(ProductValidationException.class)
-                .satisfies(e -> assertThat(((ProductValidationException) e).fieldErrors())
+                .isInstanceOf(ValidationException.class)
+                .satisfies(e -> assertThat(((ValidationException) e).errors())
                         .containsEntry("attributes.AUTHOR", "REQUIRED_FOR_ACTIVE"));
     }
 
@@ -186,8 +187,8 @@ class ProductServiceIT {
                 EBOOK, List.of(ofText("tak"))));
 
         assertThatThrownBy(() -> service.save(command))
-                .isInstanceOf(ProductValidationException.class)
-                .satisfies(e -> assertThat(((ProductValidationException) e).fieldErrors()).containsOnly(
+                .isInstanceOf(ValidationException.class)
+                .satisfies(e -> assertThat(((ValidationException) e).errors()).containsOnly(
                         Map.entry("attributes." + ORPHAN, "ATTRIBUTE_NOT_IN_CATEGORY"),
                         Map.entry("attributes.AUTHOR", "SINGLE_VALUE"),
                         Map.entry("attributes.PAGES", "TOO_MANY_DECIMALS"),
@@ -223,8 +224,8 @@ class ProductServiceIT {
                 Map.of(AUTHOR, List.of(ofText("Kowalski"))));
 
         assertThatThrownBy(() -> service.save(command))
-                .isInstanceOf(ProductValidationException.class)
-                .satisfies(e -> assertThat(((ProductValidationException) e).fieldErrors())
+                .isInstanceOf(ValidationException.class)
+                .satisfies(e -> assertThat(((ValidationException) e).errors())
                         .containsEntry("categoryId", "NOT_LEAF"));
     }
 
@@ -236,8 +237,8 @@ class ProductServiceIT {
                 ProductStatus.DRAFT, Map.of());
 
         assertThatThrownBy(() -> service.save(command))
-                .isInstanceOf(ProductValidationException.class)
-                .satisfies(e -> assertThat(((ProductValidationException) e).fieldErrors())
+                .isInstanceOf(ValidationException.class)
+                .satisfies(e -> assertThat(((ValidationException) e).errors())
                         .containsEntry("ean", "INVALID"));
     }
 
@@ -246,8 +247,8 @@ class ProductServiceIT {
         service.save(draft(Map.of()));
 
         assertThatThrownBy(() -> service.save(draft(Map.of())))
-                .isInstanceOf(ProductValidationException.class)
-                .satisfies(e -> assertThat(((ProductValidationException) e).fieldErrors())
+                .isInstanceOf(ValidationException.class)
+                .satisfies(e -> assertThat(((ValidationException) e).errors())
                         .containsExactly(Map.entry("ean", "DUPLICATE")));
     }
 

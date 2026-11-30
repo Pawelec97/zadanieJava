@@ -1,5 +1,6 @@
 package com.pawelec97.catalog.product;
 
+import com.pawelec97.catalog.common.ValidationException;
 import com.pawelec97.catalog.product.ProductDetailsQuery.ProductDetails;
 import com.pawelec97.catalog.product.ProductDetailsQuery.ValueJson;
 import java.net.URI;
@@ -57,7 +58,7 @@ public class ProductController {
 
         ProductCommand toCommand(Long id, Long version) {
             if (categoryId == null) {
-                throw new ProductValidationException(Map.of("categoryId", "REQUIRED"));
+                throw ValidationException.of("categoryId", "REQUIRED");
             }
             Map<Long, List<AttributeValue>> values = new LinkedHashMap<>();
             Map<String, String> errors = new LinkedHashMap<>();
@@ -69,7 +70,7 @@ public class ProductController {
                 }
             });
             if (!errors.isEmpty()) {
-                throw new ProductValidationException(errors);
+                throw new ValidationException(errors);
             }
             return new ProductCommand(id, version, ean, name, categoryId, status, values);
         }

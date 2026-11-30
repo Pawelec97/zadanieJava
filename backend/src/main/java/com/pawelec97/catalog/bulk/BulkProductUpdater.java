@@ -1,5 +1,6 @@
 package com.pawelec97.catalog.bulk;
 
+import com.pawelec97.catalog.common.ValidationException;
 import com.pawelec97.catalog.category.EffectiveAttributesQuery;
 import com.pawelec97.catalog.category.EffectiveAttributesQuery.EffectiveAttributeDefinition;
 import com.pawelec97.catalog.product.AttributeValue;
@@ -9,7 +10,6 @@ import com.pawelec97.catalog.product.ProductDetailsQuery.AttributeValues;
 import com.pawelec97.catalog.product.ProductDetailsQuery.ProductDetails;
 import com.pawelec97.catalog.product.ProductDetailsQuery.ValueJson;
 import com.pawelec97.catalog.product.ProductService;
-import com.pawelec97.catalog.product.ProductValidationException;
 import jakarta.persistence.OptimisticLockException;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -107,7 +107,7 @@ class BulkProductUpdater {
             products.save(new ProductCommand(product.id(), product.version(), product.ean(), product.name(),
                     product.categoryId(), product.status(), values));
             return new Outcome(productId, Result.CHANGED, null);
-        } catch (ProductValidationException e) {
+        } catch (ValidationException e) {
             // Odrzucenie przez walidację produktu = pominięcie z powodem (FR-007, FR-009); nic nie zapisujemy.
             status.setRollbackOnly();
             return new Outcome(productId, Result.SKIPPED, reasonOf(e, attribute.get()));
@@ -115,8 +115,8 @@ class BulkProductUpdater {
     }
 
     /** Powód z błędu pola zmienianego atrybutu ({@code REQUIRED_FOR_ACTIVE}, …), inaczej pierwszy błąd produktu. */
-    private static String reasonOf(ProductValidationException e, EffectiveAttributeDefinition attribute) {
-        String own = e.fieldErrors().get("attributes." + attribute.code());
-        return own != null ? own : e.fieldErrors().values().iterator().next();
+    private static String reasonOf(ValidationException e, EffectiveAttributeDefinition attribute) {
+        String own = e.errors().get("attributes." + attribute.code());
+        return own != null ? own : e.errors().values().iterator().next();
     }
 }

@@ -1,5 +1,6 @@
 package com.pawelec97.catalog.product;
 
+import com.pawelec97.catalog.common.ValidationException;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -88,8 +89,8 @@ class ProductListQueryIT {
     @Test
     void invalidPagingParametersAreRejectedPerParameter() {
         assertThatThrownBy(() -> ProductListCriteria.from(Map.of("page", "0", "size", "33", "sort", "ean")))
-                .isInstanceOf(ListParametersException.class)
-                .satisfies(e -> assertThat(((ListParametersException) e).errors()).containsOnly(
+                .isInstanceOf(ValidationException.class)
+                .satisfies(e -> assertThat(((ValidationException) e).errors()).containsOnly(
                         Map.entry("page", "MIN_1"), Map.entry("size", "NOT_ALLOWED"), Map.entry("sort", "NOT_ALLOWED")));
     }
 
@@ -149,11 +150,11 @@ class ProductListQueryIT {
     @Test
     void invalidPhrasesAreRejected() {
         assertThatThrownBy(() -> ProductListCriteria.from(Map.of("q", "ab")))
-                .isInstanceOf(ListParametersException.class)
-                .satisfies(e -> assertThat(((ListParametersException) e).errors()).containsEntry("q", "MIN_LENGTH_3"));
+                .isInstanceOf(ValidationException.class)
+                .satisfies(e -> assertThat(((ValidationException) e).errors()).containsEntry("q", "MIN_LENGTH_3"));
         assertThatThrownBy(() -> ProductListCriteria.from(Map.of("q", "59012341234570")))
-                .isInstanceOf(ListParametersException.class)
-                .satisfies(e -> assertThat(((ListParametersException) e).errors()).containsEntry("q", "EAN_TOO_LONG"));
+                .isInstanceOf(ValidationException.class)
+                .satisfies(e -> assertThat(((ValidationException) e).errors()).containsEntry("q", "EAN_TOO_LONG"));
     }
 
     @Test
@@ -205,11 +206,11 @@ class ProductListQueryIT {
     @Test
     void unknownCategoryAndStatusAreRejected() {
         assertThatThrownBy(() -> query.find(criteria(Map.of("categoryId", "999999999"))))
-                .isInstanceOf(ListParametersException.class)
-                .satisfies(e -> assertThat(((ListParametersException) e).errors()).containsEntry("categoryId", "NOT_FOUND"));
+                .isInstanceOf(ValidationException.class)
+                .satisfies(e -> assertThat(((ValidationException) e).errors()).containsEntry("categoryId", "NOT_FOUND"));
         assertThatThrownBy(() -> ProductListCriteria.from(Map.of("status", "SOLD")))
-                .isInstanceOf(ListParametersException.class)
-                .satisfies(e -> assertThat(((ListParametersException) e).errors()).containsEntry("status", "NOT_ALLOWED"));
+                .isInstanceOf(ValidationException.class)
+                .satisfies(e -> assertThat(((ValidationException) e).errors()).containsEntry("status", "NOT_ALLOWED"));
     }
 
     // --- US4: filtr wartości słownikowej ---
@@ -282,10 +283,10 @@ class ProductListQueryIT {
     private Map<String, String> errorsFor(Map<String, String> params) {
         try {
             query.find(criteria(params));
-        } catch (ListParametersException e) {
+        } catch (ValidationException e) {
             return e.errors();
         }
-        throw new AssertionError("Expected ListParametersException for " + params);
+        throw new AssertionError("Expected ValidationException for " + params);
     }
 
     private List<Long> idsFor(Map<String, String> params) {

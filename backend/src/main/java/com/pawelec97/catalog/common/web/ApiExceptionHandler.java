@@ -1,9 +1,7 @@
-package com.pawelec97.catalog;
+package com.pawelec97.catalog.common.web;
 
-import com.pawelec97.catalog.product.ListParametersException;
-import com.pawelec97.catalog.product.ProductValidationException;
+import com.pawelec97.catalog.common.ValidationException;
 import jakarta.persistence.OptimisticLockException;
-import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
@@ -20,18 +18,15 @@ import org.springframework.web.server.ResponseStatusException;
 @RestControllerAdvice
 public class ApiExceptionHandler {
 
-    @ExceptionHandler(ListParametersException.class)
-    ProblemDetail listParameters(ListParametersException e) {
-        return badRequest("Invalid request parameters", e.errors());
-    }
-
-    @ExceptionHandler(ProductValidationException.class)
-    ProblemDetail productValidation(ProductValidationException e) {
-        return badRequest("Product validation failed", e.fieldErrors());
+    @ExceptionHandler(ValidationException.class)
+    ProblemDetail validation(ValidationException e) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Validation failed");
+        problem.setProperty("errors", e.errors());
+        return problem;
     }
 
     /**
-     * Wersja z formularza ≠ bieżąca ({@code ObjectOptimisticLockingFailureException} z ProductService) albo
+     * Wersja z formularza ≠ bieżąca ({@code ObjectOptimisticLockingFailureException} z zapisu produktu) albo
      * wyścig dwóch zapisów złapany przez {@code @Version} przy UPDATE ({@code OptimisticLockException} z flush).
      */
     @ExceptionHandler({ObjectOptimisticLockingFailureException.class, OptimisticLockException.class})
@@ -46,11 +41,5 @@ public class ApiExceptionHandler {
     @ExceptionHandler(ResponseStatusException.class)
     ResponseEntity<ProblemDetail> status(ResponseStatusException e) {
         return ResponseEntity.status(e.getStatusCode()).body(e.getBody());
-    }
-
-    private static ProblemDetail badRequest(String detail, Map<String, String> errors) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, detail);
-        problem.setProperty("errors", errors);
-        return problem;
     }
 }

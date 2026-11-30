@@ -1,5 +1,6 @@
 package com.pawelec97.catalog.product;
 
+import com.pawelec97.catalog.common.ValidationException;
 import com.pawelec97.catalog.attribute.Attribute;
 import com.pawelec97.catalog.category.Category;
 import com.pawelec97.catalog.category.EffectiveAttributesQuery;
@@ -44,13 +45,13 @@ public class ProductService {
     public Product save(ProductCommand command) {
         Category category = em.find(Category.class, command.categoryId());
         if (category == null) {
-            throw new ProductValidationException(Map.of("categoryId", "NOT_FOUND"));
+            throw ValidationException.of("categoryId", "NOT_FOUND");
         }
         List<EffectiveAttributeDefinition> effective = effectiveAttributes.forCategory(category.getId());
         Map<Long, List<AttributeValue>> values = ProductValidator.validate(
                 command, category.isLeaf(), effective, dictionariesOf(command.values()));
         if (eanTakenByAnotherProduct(command)) {
-            throw new ProductValidationException(Map.of("ean", "DUPLICATE"));
+            throw ValidationException.of("ean", "DUPLICATE");
         }
         AttributeValueRules.Completeness completeness =
                 AttributeValueRules.completeness(ProductValidator.toRules(effective), values);
@@ -60,7 +61,7 @@ public class ProductService {
         } catch (PersistenceException e) {
             // Wyścig: dwa zapisy z tym samym EAN-em przeszły sprawdzenie wyżej naraz — rozstrzyga UNIQUE.
             if (violates(e, EAN_UNIQUE_CONSTRAINT)) {
-                throw new ProductValidationException(Map.of("ean", "DUPLICATE"));
+                throw ValidationException.of("ean", "DUPLICATE");
             }
             throw e;
         }
@@ -75,7 +76,7 @@ public class ProductService {
         } else {
             product = em.find(Product.class, command.id());
             if (product == null) {
-                throw new ProductValidationException(Map.of("id", "NOT_FOUND"));
+                throw ValidationException.of("id", "NOT_FOUND");
             }
             // Wersja z formularza ≠ bieżąca → ktoś zapisał w międzyczasie. Wyścig dwóch zapisów
             // w tej samej chwili łapie @Version przy UPDATE ... WHERE version = ?.

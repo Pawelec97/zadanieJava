@@ -1,10 +1,10 @@
 package com.pawelec97.catalog.bulk;
 
+import com.pawelec97.catalog.common.ValidationException;
 import com.pawelec97.catalog.attribute.AttributeType;
 import com.pawelec97.catalog.category.EffectiveAttributesQuery.EffectiveAttributeDefinition;
 import com.pawelec97.catalog.product.AttributeValue;
 import com.pawelec97.catalog.product.AttributeValueRules;
-import com.pawelec97.catalog.product.ListParametersException;
 import com.pawelec97.catalog.product.ProductDetailsQuery.ValueJson;
 import com.pawelec97.catalog.product.ProductListCriteria;
 import com.pawelec97.catalog.product.ProductListQuery;
@@ -70,7 +70,7 @@ public class BulkJobService {
         AttributeValue value = clear || attribute == null ? null : value(attribute, request.value(), errors);
         ProductListCriteria criteria = selection(request.selection(), errors);
         if (!errors.isEmpty()) {
-            throw new ListParametersException(errors);
+            throw new ValidationException(errors);
         }
 
         long jobId = jdbc.queryForObject("SELECT nextval('bulk_job_seq')", Long.class);
@@ -94,7 +94,7 @@ public class BulkJobService {
         int total = manual ? snapshotOfIds(jobId, request.selection().productIds()) : snapshotOfFilter(jobId, criteria);
         if (total == 0) {
             // Rollback całej operacji — job bez produktów nie powstaje.
-            throw new ListParametersException(Map.of("selection", "EMPTY"));
+            throw ValidationException.of("selection", "EMPTY");
         }
         jdbc.update("UPDATE bulk_job SET total = ? WHERE id = ?", total, jobId);
         return new BulkJobAccepted(jobId, "PENDING", total);
@@ -181,7 +181,7 @@ public class BulkJobService {
         }
         try {
             return ProductListCriteria.from(parseQuery(selection.filter()));
-        } catch (ListParametersException e) {
+        } catch (ValidationException e) {
             errors.putAll(e.errors());
             return null;
         }

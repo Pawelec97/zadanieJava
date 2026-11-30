@@ -1,11 +1,11 @@
 package com.pawelec97.catalog.attribute;
 
+import com.pawelec97.catalog.common.ValidationException;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.pawelec97.catalog.TestcontainersConfiguration;
 import com.pawelec97.catalog.attribute.AttributeController.ValueOption;
-import com.pawelec97.catalog.product.ListParametersException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -56,8 +56,8 @@ class AttributeValuesIT {
 
     @Test
     void rejectsShortPhraseAndNonDictionaryAttribute() {
-        assertThatThrownBy(() -> controller.values(940001, "z", 20)).isInstanceOf(ListParametersException.class);
-        assertThatThrownBy(() -> controller.values(940002, "zn", 20)).isInstanceOf(ListParametersException.class);
+        assertThatThrownBy(() -> controller.values(940001, "z", 20)).isInstanceOf(ValidationException.class);
+        assertThatThrownBy(() -> controller.values(940002, "zn", 20)).isInstanceOf(ValidationException.class);
         assertThatThrownBy(() -> controller.values(999999999, "zn", 20)).isInstanceOf(ResponseStatusException.class);
     }
 

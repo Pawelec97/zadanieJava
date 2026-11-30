@@ -1,12 +1,13 @@
 package com.pawelec97.catalog.product;
 
+import com.pawelec97.catalog.common.ValidationException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 
 /**
  * Kryteria listy produktów (specs/002-product-list/data-model.md „Kryteria listy”).
- * Parsowane z parametrów zapytania HTTP; nieprawidłowe wartości → {@link ListParametersException}.
+ * Parsowane z parametrów zapytania HTTP; nieprawidłowe wartości → {@link ValidationException}.
  */
 public record ProductListCriteria(Search search, Long categoryId, ProductStatus status,
                                   DictionaryFilter dictionaryFilter,
@@ -135,7 +136,7 @@ public record ProductListCriteria(Search search, Long categoryId, ProductStatus 
         }
 
         if (!errors.isEmpty()) {
-            throw new ListParametersException(errors);
+            throw new ValidationException(errors);
         }
         return new ProductListCriteria(search, categoryId, status, dictionaryFilter, sort, direction, page, size);
     }

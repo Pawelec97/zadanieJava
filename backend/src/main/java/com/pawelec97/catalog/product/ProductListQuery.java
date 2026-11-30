@@ -1,5 +1,7 @@
 package com.pawelec97.catalog.product;
 
+import com.pawelec97.catalog.common.SqlLike;
+import com.pawelec97.catalog.common.ValidationException;
 import com.pawelec97.catalog.product.ProductListCriteria.DictionaryFilter;
 import com.pawelec97.catalog.product.ProductListCriteria.Search;
 import java.math.BigInteger;
@@ -74,7 +76,7 @@ public class ProductListQuery {
                 // Fragment w dowolnym miejscu (research R2): ILIKE + indeks GIN pg_trgm.
                 // Znaki specjalne LIKE we frazie (%, _, \) traktujemy dosłownie.
                 conditions.add("p.name ILIKE :namePattern ESCAPE '\\'");
-                params.addValue("namePattern", "%" + escapeLike(name.fragment()) + "%");
+                params.addValue("namePattern", SqlLike.contains(name.fragment()));
             }
             case Search.EanExact ean -> {
                 conditions.add("p.ean = :ean");
@@ -131,14 +133,14 @@ public class ProductListQuery {
                 .addValue("attributeId", filter.attributeId())
                 .addValue("valueId", filter.valueId()));
         if (rows.isEmpty()) {
-            throw new ListParametersException(Map.of("attributeId", "NOT_FOUND"));
+            throw ValidationException.of("attributeId", "NOT_FOUND");
         }
         Object attributeDictionary = rows.getFirst().get("attribute_dictionary");
         if (attributeDictionary == null) {
-            throw new ListParametersException(Map.of("attributeId", "NOT_DICTIONARY_ATTRIBUTE"));
+            throw ValidationException.of("attributeId", "NOT_DICTIONARY_ATTRIBUTE");
         }
         if (!attributeDictionary.equals(rows.getFirst().get("value_dictionary"))) {
-            throw new ListParametersException(Map.of("valueId", "VALUE_NOT_IN_DICTIONARY"));
+            throw ValidationException.of("valueId", "VALUE_NOT_IN_DICTIONARY");
         }
     }
 
@@ -146,15 +148,11 @@ public class ProductListQuery {
         List<String> paths = jdbc.queryForList("SELECT path FROM category WHERE id = :id",
                 new MapSqlParameterSource("id", categoryId), String.class);
         if (paths.isEmpty()) {
-            throw new ListParametersException(Map.of("categoryId", "NOT_FOUND"));
+            throw ValidationException.of("categoryId", "NOT_FOUND");
         }
         return paths.getFirst();
     }
 
-    /** Znaki specjalne LIKE (%, _, \) dosłownie — wzorce budowane z tekstu użytkownika. */
-    public static String escapeLike(String text) {
-        return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
-    }
 
     /** Najmniejszy ciąg cyfr tej samej długości większy od prefiksu („5901299” → „5901300”); same 9 → brak. */
     static String nextPrefix(String digits) {

@@ -1,10 +1,10 @@
 package com.pawelec97.catalog.attribute;
 
+import com.pawelec97.catalog.common.SqlLike;
+import com.pawelec97.catalog.common.ValidationException;
 import com.pawelec97.catalog.dictionary.DictionaryNormalizer;
 import com.pawelec97.catalog.dictionary.DictionaryService;
 import com.pawelec97.catalog.dictionary.DictionaryService.DictionaryValueRef;
-import com.pawelec97.catalog.product.ListParametersException;
-import com.pawelec97.catalog.product.ProductListQuery;
 import java.util.List;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
@@ -65,9 +65,8 @@ public class AttributeController {
         long dictionaryId = dictionaryOf(id);
         String normalized = DictionaryNormalizer.normalize(q);
         if (normalized.codePointCount(0, normalized.length()) < MIN_QUERY) {
-            throw new ListParametersException(Map.of("q", "MIN_LENGTH_2"));
+            throw ValidationException.of("q", "MIN_LENGTH_2");
         }
-        String escaped = ProductListQuery.escapeLike(normalized);
         return jdbc.query("""
                 SELECT id, value FROM dictionary_value
                 WHERE dictionary_id = :dictionaryId AND normalized_value LIKE :contains ESCAPE '\\'
@@ -75,8 +74,8 @@ public class AttributeController {
                 LIMIT :limit
                 """, new MapSqlParameterSource()
                         .addValue("dictionaryId", dictionaryId)
-                        .addValue("contains", "%" + escaped + "%")
-                        .addValue("prefix", escaped + "%")
+                        .addValue("contains", SqlLike.contains(normalized))
+                        .addValue("prefix", SqlLike.startsWith(normalized))
                         .addValue("limit", Math.clamp(limit, 1, MAX_LIMIT)),
                 (rs, i) -> new ValueOption(rs.getLong("id"), rs.getString("value")));
     }
@@ -102,10 +101,10 @@ public class AttributeController {
         long dictionaryId = dictionaryOf(id);
         String value = request == null ? null : request.value();
         if (value == null || value.isBlank()) {
-            throw new ListParametersException(Map.of("value", "REQUIRED"));
+            throw ValidationException.of("value", "REQUIRED");
         }
         if (value.strip().length() > MAX_VALUE_LENGTH) {
-            throw new ListParametersException(Map.of("value", "TOO_LONG"));
+            throw ValidationException.of("value", "TOO_LONG");
         }
         DictionaryValueRef ref = dictionaries.addValue(dictionaryId, value);
         AddedValue body = new AddedValue(ref.id(), ref.value(), ref.created());
@@ -120,7 +119,7 @@ public class AttributeController {
         }
         Object dictionaryId = rows.getFirst().get("dictionary_id");
         if (dictionaryId == null) {
-            throw new ListParametersException(Map.of("attributeId", "NOT_DICTIONARY_ATTRIBUTE"));
+            throw ValidationException.of("attributeId", "NOT_DICTIONARY_ATTRIBUTE");
         }
         return ((Number) dictionaryId).longValue();
     }
